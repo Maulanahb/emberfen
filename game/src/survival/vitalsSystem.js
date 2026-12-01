@@ -1,15 +1,17 @@
-import { ITEMS, PLAYER_CFG, VITALS_CFG } from '../config/constants.js';
+import { PLAYER_CFG, VITALS_CFG } from '../config/constants.js';
 import { getBiomeAmbientWarmth, sampleBiome } from '../config/biomes.js';
+import { getDifficultySpec } from '../config/cycleForecast.js';
 import { clamp } from '../core/seededRandom.js';
 import { getActiveLightSources, getNearestHearth, isPointSheltered } from '../world/lightingField.js';
+import { getThermalVentWarmthAt, isInRiverWater } from '../world/tideAndVents.js';
 import { getWeatherSpec } from '../world/weatherSystem.js';
 
 export function updateVitalsSystem(state, dt, isSprinting, events) {
   const p = state.player;
   const biome = sampleBiome(p.x, p.y);
   const weather = getWeatherSpec(state.weather.id);
+  const diff = getDifficultySpec(state.difficulty);
 
-  // Stamina drain & regen
   if (isSprinting && (Math.abs(p.vx) > 20 || Math.abs(p.vy) > 20)) {
     p.stamina = clamp(p.stamina - VITALS_CFG.sprintStaminaDrain * dt, 0, PLAYER_CFG.maxStamina);
   } else {
@@ -17,34 +19,39 @@ export function updateVitalsSystem(state, dt, isSprinting, events) {
     p.stamina = clamp(p.stamina + VITALS_CFG.staminaRegenPerSec * hungerFactor * dt, 0, PLAYER_CFG.maxStamina);
   }
 
-  // Hunger decay (faster when sprinting or freezing)
   const coldMult = p.warmth < 25 ? 1.35 : 1.0;
-  const hungerLoss = (VITALS_CFG.hungerDrainPerSec + (isSprinting ? VITALS_CFG.sprintHungerBonus : 0)) * coldMult;
+  const hungerLoss = (VITALS_CFG.hungerDrainPerSec + (isSprinting ? VITALS_CFG.sprintHungerBonus : 0)) * coldMult * diff.hungerMult;
   p.hunger = clamp(p.hunger - hungerLoss * dt, 0, PLAYER_CFG.maxHunger);
 
-  // Shelter & wetness physics
   p.sheltered = isPointSheltered(state, p.x, p.y);
   const nearH = getNearestHearth(state, p.x, p.y);
   p.nearHearth = Boolean(nearH && nearH.dist < 145 && nearH.hearth.fuel > 0);
-  if (state.weather.id === 'SLEET_SQUALL' && !p.sheltered) {
-    p.wetness = clamp(p.wetness + dt * 9.5, 0, 100);
+  const inFloodWater = isInRiverWater(state, p.x, p.y);
+  const chillScale = p.hasFurMantle ? (1 - VITALS_CFG.furMantleColdResist) : 1.0;
+
+  if (inFloodWater) {
+    p.wetness = clamp(p.wetness + dt * 28 * chillScale, 0, 100);
+  } else if (state.weather.id === 'SLEET_SQUALL' && !p.sheltered) {
+    p.wetness = clamp(p.wetness + dt * 9.5 * chillScale, 0, 100);
   } else {
     const dryRate = p.nearHearth ? 24 : 7;
     p.wetness = clamp(p.wetness - dt * dryRate, 0, 100);
   }
 
-  // Warmth calculation from biome, time of day, weather, hearth, and held light
-  let warmthDelta = (getBiomeAmbientWarmth(biome, state.phase, state.weather.id) - 10) * 0.22;
-  if (p.wetness > 35) warmthDelta -= 2.6;
-  if (p.sheltered) warmthDelta += 2.2;
+  let rawAmbient = (getBiomeAmbientWarmth(biome, state.phase, state.weather.id) - 10) * 0.22;
+  if (rawAmbient < 0) rawAmbient *= diff.coldMult * chillScale;
+  let warmthDelta = rawAmbient;
+  if (p.wetness > 35) warmthDelta -= 2.8 * chillScale;
+  if (inFloodWater) warmthDelta -= 5.2 * chillScale;
+  if (p.sheltered) warmthDelta += 2.4;
+  warmthDelta += getThermalVentWarmthAt(state, p.x, p.y);
 
   let lit = state.darkness < 0.35;
   for (const src of getActiveLightSources(state)) {
     const dist = Math.hypot(p.x - src.x, p.y - src.y);
     if (dist < src.radius) {
       lit = true;
-      const proximity = 1 - dist / src.radius;
-      warmthDelta += src.warmth * proximity * 0.62;
+      warmthDelta += src.warmth * (1 - dist / src.radius) * 0.62;
     }
   }
   p.inLight = lit;
@@ -55,7 +62,8 @@ export function updateVitalsSystem(state, dt, isSprinting, events) {
 
   p.warmth = clamp(p.warmth + warmthDelta * dt, 0, PLAYER_CFG.maxWarmth);
 
-  // Update hearth fuel & drying racks
+  // Stone Hearth fuel burns faster with rain (unless roofed) AND scales with connected Light-Line relays!
+  const gridMult = state.world.gridDrawMult ?? 1.0;
   for (const s of state.world.structures) {
     if (s.hp <= 0) continue;
     if (s.type === 'hearth' && s.fuel > 0) {
@@ -63,11 +71,10 @@ export function updateVitalsSystem(state, dt, isSprinting, events) {
       const weatherMult = state.weather.id === 'SLEET_SQUALL'
         ? (roofed ? VITALS_CFG.shelteredRainMult : weather.rainDrain)
         : weather.rainDrain;
-      s.fuel = clamp(s.fuel - VITALS_CFG.hearthFuelBurnBase * weatherMult * dt, 0, 100);
+      s.fuel = clamp(s.fuel - VITALS_CFG.hearthFuelBurnBase * weatherMult * gridMult * dt, 0, 100);
     }
   }
 
-  // Timers & damage from starvation / hypothermia / bleeding
   p.speedBoostSec = Math.max(0, p.speedBoostSec - dt);
   p.critBoostSec = Math.max(0, p.critBoostSec - dt);
   p.wardPulseSec = Math.max(0, p.wardPulseSec - dt);
@@ -76,7 +83,7 @@ export function updateVitalsSystem(state, dt, isSprinting, events) {
   let hpDrain = 0;
   let deathCause = '';
   if (p.hunger <= 0.1) { hpDrain += VITALS_CFG.starveHealthDrain; deathCause = 'Starved in the Emberfen'; }
-  if (p.warmth <= 0.1) { hpDrain += VITALS_CFG.hypothermiaHealthDrain; deathCause = 'Froze in the Night Cold'; }
+  if (p.warmth <= 0.1) { hpDrain += VITALS_CFG.hypothermiaHealthDrain; deathCause = 'Froze in the Tidal Cold'; }
   if (p.bleedSec > 0) {
     p.bleedSec = Math.max(0, p.bleedSec - dt);
     hpDrain += VITALS_CFG.bleedHealthDrain;
@@ -91,13 +98,13 @@ export function updateVitalsSystem(state, dt, isSprinting, events) {
     }
   }
 
-  // Concise diegetic status badge
   if (p.bleedSec > 0) p.statusTag = 'BLEEDING';
   else if (p.warmth < 22) p.statusTag = 'FREEZING';
   else if (p.hunger < 20) p.statusTag = 'STARVING';
+  else if (inFloodWater) p.statusTag = 'FLOOD WADING';
   else if (p.wetness > 45) p.statusTag = 'WET · CHILL';
-  else if (p.sheltered && p.nearHearth) p.statusTag = 'SHELTERED';
+  else if (p.sheltered && p.nearHearth) p.statusTag = p.hasFurMantle ? 'SHELTER · MANTLE' : 'SHELTERED';
   else if (p.nearHearth) p.statusTag = 'WARM HEARTH';
   else if (!p.inLight && state.darkness > 0.55) p.statusTag = 'IN DARKNESS';
-  else p.statusTag = biome.name.toUpperCase();
+  else p.statusTag = p.scentLevel > 0.35 ? 'HIGH SCENT!' : biome.name.toUpperCase();
 }

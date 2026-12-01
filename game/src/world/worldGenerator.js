@@ -1,6 +1,7 @@
 import { WORLD } from '../config/constants.js';
 import { sampleBiome } from '../config/biomes.js';
 import { createResourceNode } from './resourceNodes.js';
+import { createThermalVents, isOnTimberBridge, sampleRiverCenterY } from './tideAndVents.js';
 
 function isTooClose(list, x, y, minDist) {
   for (const item of list) {
@@ -16,18 +17,20 @@ export function generateWorld(state) {
   state.world.structures = [];
   state.world.pools = [];
   state.world.decor = [];
+  state.world.vents = createThermalVents();
   state.world.beaconStage = 0;
 
-  // Watchtower Beacon Foundation just NE of camp
+  // Watchtower Beacon Foundation NE of camp
   state.world.structures.push({
     id: state.world.nextId++,
     type: 'beacon',
     x: WORLD.beaconX,
     y: WORLD.beaconY,
-    hp: 400,
-    maxHp: 400,
+    hp: 420,
+    maxHp: 420,
     radius: 34,
     stage: 0,
+    relayLit: false,
   });
 
   // Sunken Fen peat pools (southern basin)
@@ -42,36 +45,54 @@ export function generateWorld(state) {
     state.world.pools.push({ x, y, rx, ry, phase: rng.range(0, 6.28) });
   }
 
-  // Footpaths radiating from Cinder Clearing into the 3 outer biomes
+  // Footpaths radiating from camp to Beacon, Bridge, Pines & Fen
+  const bridgeY = sampleRiverCenterY(WORLD.bridgeX);
   state.world.paths = [
     { x1: WORLD.campX, y1: WORLD.campY, x2: WORLD.beaconX, y2: WORLD.beaconY },
+    { x1: WORLD.beaconX, y1: WORLD.beaconY, x2: WORLD.bridgeX, y2: bridgeY },
+    { x1: WORLD.bridgeX, y1: bridgeY, x2: WORLD.bridgeX + 340, y2: bridgeY - 120 },
     { x1: WORLD.campX, y1: WORLD.campY, x2: 760, y2: 640 },
-    { x1: WORLD.campX, y1: WORLD.campY, x2: 2140, y2: 660 },
     { x1: WORLD.campX, y1: WORLD.campY, x2: 1410, y2: 1620 },
   ];
 
-  // Hand-placed starter clearing ring resources so Day 1 gathering is immediate
+  // Hand-placed starter clearing ring + golden autumn birches!
   const starterNodes = [
-    ['pineTree', WORLD.campX - 165, WORLD.campY - 125],
-    ['pineTree', WORLD.campX - 210, WORLD.campY + 65],
-    ['pineTree', WORLD.campX + 185, WORLD.campY + 115],
+    ['birchTree', WORLD.campX - 185, WORLD.campY - 115],
+    ['pineTree', WORLD.campX - 220, WORLD.campY + 75],
+    ['birchTree', WORLD.campX + 205, WORLD.campY + 125],
     ['resinStump', WORLD.campX - 135, WORLD.campY + 150],
-    ['flintVein', WORLD.campX + 205, WORLD.campY - 95],
-    ['berryBramble', WORLD.campX - 90, WORLD.campY - 165],
-    ['berryBramble', WORLD.campX + 125, WORLD.campY + 175],
+    ['flintVein', WORLD.campX + 215, WORLD.campY - 95],
+    ['berryBramble', WORLD.campX - 95, WORLD.campY - 165],
+    ['berryBramble', WORLD.campX + 135, WORLD.campY + 185],
     ['reedPatch', WORLD.campX + 40, WORLD.campY + 215],
     ['silverMoss', WORLD.campX - 65, WORLD.campY + 235],
+    // Scenic birch & pine frame near Timber Footbridge across Shatter Creek
+    ['birchTree', WORLD.bridgeX - 145, bridgeY - 110],
+    ['birchTree', WORLD.bridgeX + 145, bridgeY - 115],
+    ['pineTree', WORLD.bridgeX - 195, bridgeY + 95],
+    ['pineTree', WORLD.bridgeX + 210, bridgeY + 110],
+    ['flintVein', WORLD.bridgeX + 95, bridgeY - 65],
+    ['saltCluster', WORLD.bridgeX + 185, bridgeY - 40],
   ];
   for (const [kind, x, y] of starterNodes) {
     state.world.nodes.push(createResourceNode(state, kind, x, y));
   }
 
-  // Procedural biome resource scatter
-  for (let i = 0; i < 165; i++) {
+  // Low-Tide Sulfur Shoal deposits along Shatter Creek's banks (exposed by Day, flooded at Night!)
+  for (const rx of [1690, 1810, 1910, 2060, 2190, 2320]) {
+    const cy = sampleRiverCenterY(rx);
+    const side = rx % 20 === 0 ? -1 : 1;
+    state.world.nodes.push(createResourceNode(state, 'sulfurDeposit', rx, cy + side * 64));
+  }
+
+  // Procedural multi-biome scatter
+  for (let i = 0; i < 180; i++) {
     const x = rng.range(130, WORLD.width - 130);
     const y = rng.range(130, WORLD.height - 130);
-    if (Math.hypot(x - WORLD.campX, y - WORLD.campY) < 235) continue;
-    if (Math.hypot(x - WORLD.beaconX, y - WORLD.beaconY) < 110) continue;
+    if (Math.hypot(x - WORLD.campX, y - WORLD.campY) < 245) continue;
+    if (Math.hypot(x - WORLD.beaconX, y - WORLD.beaconY) < 115) continue;
+    if (isOnTimberBridge(x, y)) continue;
+    if (x > 1380 && Math.abs(y - sampleRiverCenterY(x)) < 112) continue;
     if (state.world.pools.some((p) => ((x - p.x) / (p.rx + 28)) ** 2 + ((y - p.y) / (p.ry + 28)) ** 2 < 1)) continue;
     if (isTooClose(state.world.nodes, x, y, 76)) continue;
 
@@ -79,19 +100,19 @@ export function generateWorld(state) {
     const roll = rng.next();
     let kind = 'pineTree';
     if (biome === 'pines') {
-      kind = roll < 0.56 ? 'pineTree' : roll < 0.78 ? 'resinStump' : roll < 0.93 ? 'berryBramble' : 'flintVein';
+      kind = roll < 0.36 ? 'pineTree' : roll < 0.66 ? 'birchTree' : roll < 0.84 ? 'resinStump' : 'berryBramble';
     } else if (biome === 'quarry') {
-      kind = roll < 0.45 ? 'flintVein' : roll < 0.70 ? 'saltCluster' : roll < 0.88 ? 'bogIron' : 'pineTree';
+      kind = roll < 0.36 ? 'flintVein' : roll < 0.58 ? 'saltCluster' : roll < 0.76 ? 'bogIron' : roll < 0.90 ? 'birchTree' : 'pineTree';
     } else if (biome === 'fen') {
       kind = roll < 0.34 ? 'bogIron' : roll < 0.60 ? 'reedPatch' : roll < 0.84 ? 'silverMoss' : 'resinStump';
     } else {
-      kind = roll < 0.55 ? 'pineTree' : 'berryBramble';
+      kind = roll < 0.50 ? 'birchTree' : 'pineTree';
     }
     state.world.nodes.push(createResourceNode(state, kind, x, y));
   }
 
-  // Ground decor (tufts, pebbles, moss stones, wildflowers)
-  for (let i = 0; i < 320; i++) {
+  // Ground decor (tufts, fallen autumn leaves, pebbles, wildflowers)
+  for (let i = 0; i < 360; i++) {
     const x = rng.range(60, WORLD.width - 60);
     const y = rng.range(60, WORLD.height - 60);
     const biome = sampleBiome(x, y).id;
@@ -99,7 +120,7 @@ export function generateWorld(state) {
       x,
       y,
       biome,
-      kind: rng.int(0, 3),
+      kind: rng.int(0, 4),
       size: rng.range(5, 13),
       swayOffset: rng.range(0, 6.28),
     });

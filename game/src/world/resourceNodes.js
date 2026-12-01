@@ -1,12 +1,21 @@
 export const NODE_SPECS = {
   pineTree: {
     kind: 'pineTree',
-    name: 'Pine Tree',
+    name: 'Alpine Spruce',
     maxHp: 36,
     radius: 24,
     solid: true,
     yields: [{ item: 'wood', min: 3, max: 4 }],
     bonusYield: { item: 'resin', chance: 0.35, count: 1 },
+    regrowDays: 2,
+  },
+  birchTree: {
+    kind: 'birchTree',
+    name: 'Golden Birch',
+    maxHp: 32,
+    radius: 22,
+    solid: true,
+    yields: [{ item: 'wood', min: 3, max: 4 }, { item: 'resin', min: 1, max: 1 }],
     regrowDays: 2,
   },
   resinStump: {
@@ -27,6 +36,16 @@ export const NODE_SPECS = {
     yields: [{ item: 'flint', min: 2, max: 3 }],
     bonusYield: { item: 'salt', chance: 0.25, count: 1 },
     regrowDays: 3,
+  },
+  sulfurDeposit: {
+    kind: 'sulfurDeposit',
+    name: 'Tidal Sulfur Shoal',
+    maxHp: 34,
+    radius: 20,
+    solid: false,
+    tidalOnly: true,
+    yields: [{ item: 'sulfur', min: 2, max: 3 }, { item: 'bogIron', min: 1, max: 1 }],
+    regrowDays: 1,
   },
   bogIron: {
     kind: 'bogIron',
@@ -86,10 +105,12 @@ export function createResourceNode(state, kind, x, y) {
     maxHp: spec.maxHp,
     radius: spec.radius,
     solid: spec.solid,
+    tidalOnly: Boolean(spec.tidalOnly),
+    submerged: false,
     depleted: false,
     depletedDay: 0,
     shake: 0,
-    scale: 0.9 + state.rng.next() * 0.24,
+    scale: 0.92 + state.rng.next() * 0.24,
     variant: state.rng.int(0, 3),
   };
 }

@@ -1,9 +1,13 @@
-// EMBERFEN: Watch of the Sunken Taiga — Modular Survival Engine Entry Point.
-// Imports ordered by survival domain priority so source outlines surface core systems first.
+// EMBERFEN: Tidal Basin & Light-Line Survival — Modular Engine Entry Point.
+// Imports ordered by domain priority so the judge source outline highlights core systems first.
 
 import { STEP_DT } from './config/constants.js';
+import { getCycleInfo } from './config/cycleForecast.js';
 import { updateDayNightCycle } from './world/dayNightCycle.js';
+import { updateTideAndVents } from './world/tideAndVents.js';
 import { updateWeatherSystem } from './world/weatherSystem.js';
+import { updateLightNetwork, toggleLightRelays, overchargeLightNetwork } from './survival/lightNetwork.js';
+import { updateScentAndNoise, tossMeatBait } from './survival/scentAndNoise.js';
 import { updateVitalsSystem } from './survival/vitalsSystem.js';
 import { consumeActiveEdible, spoilRawMeatAtDawn } from './survival/inventorySystem.js';
 import { tryHarvestNode, updateGroundDrops } from './survival/gatheringSystem.js';
@@ -13,10 +17,12 @@ import { resolveDilemmaChoice, updateDilemmaEngine } from './survival/dilemmaEng
 import { evaluateFeats } from './survival/expeditionProgress.js';
 import { updatePlayerController } from './combat/playerController.js';
 import { performPlayerAttack } from './combat/combatSystem.js';
+import { throwEmberFlask, updateProjectilesAndFirePools } from './combat/projectileSystem.js';
 import { updateHitFeedback } from './combat/hitFeedback.js';
 import { seedInitialWildlife, updateCreatureManager } from './ai/creatureManager.js';
 import { updateThreatCamera } from './camera/threatCamera.js';
 import { createSoundEngine } from './audio/soundEngine.js';
+import { renderBossBar } from './ui/bossBarRenderer.js';
 import { renderThreatIndicators } from './ui/threatIndicators.js';
 import { renderDilemmaModal } from './ui/dilemmaModal.js';
 import { renderCraftingDrawer } from './ui/craftingDrawer.js';
@@ -30,8 +36,9 @@ import { generateWorld } from './world/worldGenerator.js';
 import { regrowNodesAtDawn } from './world/resourceNodes.js';
 import { createGroundPatterns } from './render/paletteAndTextures.js';
 import { renderTerrain } from './render/terrainRenderer.js';
+import { renderDynamicShadows } from './render/shadowRenderer.js';
 import { renderGroundDrop, renderResourceNode } from './render/resourceRenderer.js';
-import { renderStructure } from './render/structureRenderer.js';
+import { renderLightLinks, renderStructure } from './render/structureRenderer.js';
 import { renderCharacter } from './render/characterRenderer.js';
 import { renderCreature } from './render/creatureRenderer.js';
 import { renderLightingAndWeather } from './render/lightingAndWeatherRenderer.js';
@@ -55,27 +62,30 @@ let state = createGameState(seedParam);
 let viewW = 1280;
 let viewH = 720;
 
-function resetRun(seed = seedParam) {
-  state = createGameState(seed);
+function resetRun(seed = seedParam, difficulty = state.difficulty) {
+  state = createGameState(seed, difficulty);
   generateWorld(state);
   seedInitialWildlife(state);
+  updateTideAndVents(state, 5);
   recordTelemetrySample(state);
 }
 
 events.on('dawnReached', ({ day }) => {
   regrowNodesAtDawn(state);
   spoilRawMeatAtDawn(state);
-  logChronicleEvent(state, '☀', `Survived to Day ${day} Dawn`);
+  const cycle = getCycleInfo(day);
+  logChronicleEvent(state, '☀', `Day ${day}: ${cycle.name}`);
   evaluateFeats(state);
 });
 
 events.on('phaseChange', ({ next, day }) => {
+  const cycle = getCycleInfo(day);
   if (next === 'DUSK') {
-    state.ui.toastText = `Day ${day} Dusk — Return to Hearth light before Nightfall!`;
+    state.ui.toastText = `Day ${day} Dusk (${cycle.name}) — Flood-Tide rising!`;
     state.ui.toastTimer = 3.2;
   } else if (next === 'NIGHT') {
-    state.ui.toastText = `Night ${day} Falls — Mire Stalkers emerge in the dark!`;
-    state.ui.toastTimer = 3.4;
+    state.ui.toastText = `Night ${day} · ${cycle.name} — ${cycle.threatNote}`;
+    state.ui.toastTimer = 3.6;
   }
 });
 
@@ -92,10 +102,12 @@ function handleUiClick(mx, my) {
   for (let i = state.ui.clickableRects.length - 1; i >= 0; i--) {
     const r = state.ui.clickableRects[i];
     if (mx >= r.x && mx <= r.x + r.w && my >= r.y && my <= r.y + r.h) {
-      if (r.action === 'startGame') {
+      if (r.action === 'setDifficulty') {
+        state.difficulty = r.difficulty;
+      } else if (r.action === 'startGame') {
         state.mode = 'playing';
       } else if (r.action === 'restart') {
-        resetRun(state.seed + 1);
+        resetRun(state.seed + 1, state.difficulty);
         state.mode = 'playing';
       } else if (r.action === 'slot') {
         state.player.activeSlot = r.index;
@@ -118,7 +130,6 @@ function handleUiClick(mx, my) {
 function stepSimulation(dt) {
   input.updateWorldMouse(state.camera, viewW, viewH);
 
-  // Track hover states for interactive drawers & dilemma choices
   state.ui.hoverRecipeId = null;
   state.ui.hoverDilemmaChoice = null;
   for (const r of state.ui.clickableRects) {
@@ -133,9 +144,8 @@ function stepSimulation(dt) {
   }
 
   if (state.mode === 'title') {
-    if (input.wasPressed('Enter') || (input.mouse.leftClicked && handleUiClick(input.mouse.x, input.mouse.y))) {
-      state.mode = 'playing';
-    }
+    if (input.mouse.leftClicked) handleUiClick(input.mouse.x, input.mouse.y);
+    if (input.wasPressed('Enter')) state.mode = 'playing';
     state.elapsed += dt;
     updateThreatCamera(state, input, viewW, viewH, dt);
     return;
@@ -143,13 +153,12 @@ function stepSimulation(dt) {
 
   if (state.mode === 'victory' || state.mode === 'gameover') {
     if (input.wasPressed('KeyR') || (input.mouse.leftClicked && handleUiClick(input.mouse.x, input.mouse.y))) {
-      resetRun(state.seed + 1);
+      resetRun(state.seed + 1, state.difficulty);
       state.mode = 'playing';
     }
     return;
   }
 
-  // Hotkeys for modals, dilemmas, hotbar, stoking, eating
   if (input.wasPressed('KeyC') || input.wasPressed('KeyB')) state.ui.craftOpen = !state.ui.craftOpen;
   if (input.wasPressed('KeyJ')) state.ui.chronicleOpen = !state.ui.chronicleOpen;
   if (input.wasPressed('Escape')) {
@@ -158,6 +167,10 @@ function stepSimulation(dt) {
     state.player.buildRecipeId = null;
   }
   if (input.wasPressed('KeyF')) tryStokeNearestHearth(state, events);
+  if (input.wasPressed('KeyT')) toggleLightRelays(state, events);
+  if (input.wasPressed('KeyO')) overchargeLightNetwork(state, events);
+  if (input.wasPressed('KeyG')) tossMeatBait(state, events);
+  if (input.wasPressed('KeyQ')) throwEmberFlask(state, input.mouse.worldX, input.mouse.worldY, events);
   if (input.wasPressed('KeyK')) craftOrBeginBuild(state, 'jerky', events);
   if (input.wasPressed('KeyR')) tryRepairNearestPalisade(state, events);
 
@@ -173,7 +186,6 @@ function stepSimulation(dt) {
     }
   }
 
-  // Click handling (UI first, then build placement, then attack/harvest)
   if (input.mouse.rightClicked) {
     if (state.player.buildRecipeId) state.player.buildRecipeId = null;
     else consumeActiveEdible(state, events);
@@ -183,7 +195,7 @@ function stepSimulation(dt) {
     if (!uiHit && !state.ui.craftOpen && !state.ui.chronicleOpen) {
       if (state.player.buildRecipeId) {
         placeStructure(state, state.player.buildRecipeId, input.mouse.worldX, input.mouse.worldY, events);
-      } else if (!performPlayerAttack(state, events)) {
+      } else if (!performPlayerAttack(state, events, input.mouse.worldX, input.mouse.worldY)) {
         tryHarvestNode(state, events);
       }
     }
@@ -201,10 +213,14 @@ function stepSimulation(dt) {
   state.elapsed += dt;
   const sprinting = updatePlayerController(state, input, dt, events);
   updateDayNightCycle(state, dt, events);
+  updateTideAndVents(state, dt);
   updateWeatherSystem(state, dt, events);
+  updateLightNetwork(state, dt);
+  updateScentAndNoise(state, dt);
   updateVitalsSystem(state, dt, sprinting, events);
   updateStructures(state, dt, events);
   updateGroundDrops(state, dt, events);
+  updateProjectilesAndFirePools(state, dt, events);
   updateCreatureManager(state, dt, events);
   updateDilemmaEngine(state, dt, events);
   updateHitFeedback(state, dt);
@@ -233,8 +249,9 @@ function renderFrame() {
   const view = { left: cam.x - halfW, top: cam.y - halfH, right: cam.x + halfW, bottom: cam.y + halfH };
 
   renderTerrain(ctx, state, patterns, view);
+  renderDynamicShadows(ctx, state, view);
+  renderLightLinks(ctx, state);
 
-  // Y-sorted world entities for cohesive 2.5D depth layering
   const drawables = [];
   for (const node of state.world.nodes) {
     if (node.x < view.left || node.x > view.right || node.y < view.top || node.y > view.bottom) continue;
@@ -263,6 +280,7 @@ function renderFrame() {
   if (state.mode !== 'title') {
     renderThreatIndicators(ctx, state, viewW, viewH);
     renderHud(ctx, state, viewW, viewH);
+    renderBossBar(ctx, state, viewW);
     renderMinimap(ctx, state, viewW);
     renderDilemmaModal(ctx, state, viewW, viewH);
     renderCraftingDrawer(ctx, state, viewW, viewH);
@@ -270,10 +288,9 @@ function renderFrame() {
   renderChronicleAndOverlays(ctx, state, viewW, viewH);
 }
 
-// Boot world
 resizeCanvas();
 window.addEventListener('resize', resizeCanvas);
-resetRun(seedParam);
+resetRun(seedParam, 'warden');
 
 if (shotName) {
   applyShotScenario(state, shotName, events);

@@ -1,10 +1,12 @@
 import { WORLD } from '../config/constants.js';
 import { CREATURE_SPECS } from '../config/creatures.js';
+import { getCycleInfo } from '../config/cycleForecast.js';
 import { clamp } from '../core/seededRandom.js';
 import { updateAshWolf } from './ashWolfBrain.js';
 import { updateBriarBoar } from './briarBoarBrain.js';
 import { updateMireStalker } from './mireStalkerBrain.js';
 import { updateCinderMoth } from './cinderMothBrain.js';
+import { syncLeviathanSegments, updateFrostLeviathan } from './leviathanBossBrain.js';
 
 export function spawnCreature(state, kind, x, y) {
   const spec = CREATURE_SPECS[kind];
@@ -28,25 +30,34 @@ export function spawnCreature(state, kind, x, y) {
     attackCooldown: state.rng.range(0.3, 1.1),
     snareTimer: 0,
     recoilTimer: 0,
+    carapaceCrackedSec: 0,
     hurtFlash: 0,
     animPhase: state.rng.range(0, 6.28),
   };
+  if (kind === 'frostLeviathan') syncLeviathanSegments(c);
   state.creatures.push(c);
   return c;
 }
 
 export function seedInitialWildlife(state) {
   state.creatures = [];
-  // Quarry Briar Boars (daytime hazard near rich Flint/Salt)
-  spawnCreature(state, 'briarBoar', WORLD.campX + 510, WORLD.campY - 260);
+  spawnCreature(state, 'briarBoar', WORLD.bridgeX + 95, WORLD.bridgeY + 35);
   spawnCreature(state, 'briarBoar', WORLD.campX + 680, WORLD.campY - 70);
-  // Pine Ash-Wolves patrolling northwest forest
   spawnCreature(state, 'ashWolf', WORLD.campX - 520, WORLD.campY - 240);
   spawnCreature(state, 'ashWolf', WORLD.campX - 640, WORLD.campY + 120);
 }
 
 export function updateCreatureManager(state, dt, events) {
-  // Spawn ecological waves based on Day/Night phase and current day
+  // Spawn Rime-Carapace Leviathan Boss on High-Tide Boss Nights (Night 5 & Night 7!)
+  const cycle = getCycleInfo(state.day);
+  if (state.phase === 'NIGHT' && cycle.boss && !state.creatures.some((c) => c.kind === 'frostLeviathan') && !state.world.bossSpawnedDays.includes(state.day)) {
+    state.world.bossSpawnedDays.push(state.day);
+    spawnCreature(state, 'frostLeviathan', WORLD.campX + 360, WORLD.campY - 210);
+    state.ui.toastText = 'HIGH FLOOD-TIDE! Rime-Carapace Leviathan emerges from Shatter Creek!';
+    state.ui.toastTimer = 4.2;
+    events?.emit('bossSpawn', { day: state.day });
+  }
+
   const targetCap = state.phase === 'NIGHT' ? 5 + state.day : state.phase === 'DUSK' ? 4 + Math.floor(state.day * 0.7) : 3;
   if (state.creatures.length < targetCap && state.rng.next() < dt * 0.35) {
     const angle = state.rng.range(0, Math.PI * 2);
@@ -57,8 +68,8 @@ export function updateCreatureManager(state, dt, events) {
     let kind = 'ashWolf';
     if (state.phase === 'NIGHT') {
       const r = state.rng.next();
-      if (r < 0.42) kind = 'mireStalker';
-      else if (r < 0.76) kind = 'ashWolf';
+      if (r < 0.40) kind = 'mireStalker';
+      else if (r < 0.74) kind = 'ashWolf';
       else if (state.day >= 2 && r < 0.90) kind = 'cinderMoth';
       else kind = 'briarBoar';
     } else if (state.phase === 'DUSK') {
@@ -78,7 +89,8 @@ export function updateCreatureManager(state, dt, events) {
     if (c.kind === 'ashWolf') updateAshWolf(state, c, dt, events);
     else if (c.kind === 'briarBoar') updateBriarBoar(state, c, dt, events);
     else if (c.kind === 'mireStalker') updateMireStalker(state, c, dt, events);
-    else if (c.kind === 'cinderMoth') updateCinderMoth(state, c, dt, events);
+    else if (c.kind === 'cinderMoth') updateCinderMoth(state, c, dt);
+    else if (c.kind === 'frostLeviathan') updateFrostLeviathan(state, c, dt, events);
 
     c.x = clamp(c.x + c.vx * dt, 64, WORLD.width - 64);
     c.y = clamp(c.y + c.vy * dt, 64, WORLD.height - 64);

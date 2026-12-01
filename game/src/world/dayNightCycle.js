@@ -1,4 +1,5 @@
 import { DAY_CYCLE, MAX_DAYS } from '../config/constants.js';
+import { getDifficultySpec } from '../config/cycleForecast.js';
 import { clamp } from '../core/seededRandom.js';
 
 export function computePhaseInfo(dayProgress) {
@@ -27,10 +28,11 @@ export function updateDayNightCycle(state, dt, events) {
     state.day += 1;
     state.telemetry.stats.nightsSurvived += 1;
     events.emit('dawnReached', { day: state.day });
-    if (state.day > MAX_DAYS) {
+    const diff = getDifficultySpec(state.difficulty);
+    if (!diff.endless && state.day > MAX_DAYS) {
       state.day = MAX_DAYS;
       state.mode = 'victory';
-      events.emit('victory', { reason: 'Survived all 7 Frost-Fog Nights' });
+      events.emit('victory', { reason: 'Survived all 7 Tidal Frost-Fog Nights' });
       return;
     }
   }
@@ -38,7 +40,6 @@ export function updateDayNightCycle(state, dt, events) {
   const info = computePhaseInfo(state.dayProgress);
   state.phase = info.phase;
   state.darkness = info.darkness;
-
   if (state.phase !== prevPhase) {
     events.emit('phaseChange', { prev: prevPhase, next: state.phase, day: state.day });
   }

@@ -1,6 +1,7 @@
 import { CREATURE_SPECS } from '../config/creatures.js';
 import { checkSnareTrapHit, damagePlayer } from '../combat/combatSystem.js';
 import { spawnParticles, spawnPopup } from '../combat/hitFeedback.js';
+import { findNearestBait } from '../survival/scentAndNoise.js';
 import { getNearestHearth, isPointWarded } from '../world/lightingField.js';
 
 export function updateAshWolf(state, c, dt, events) {
@@ -20,7 +21,6 @@ export function updateAshWolf(state, c, dt, events) {
   c.stateTimer = Math.max(0, c.stateTimer - dt);
   c.attackCooldown = Math.max(0, c.attackCooldown - dt);
 
-  // Recoil away from torch/hearth flame bursts
   if (c.recoilTimer > 0) {
     c.recoilTimer = Math.max(0, c.recoilTimer - dt);
     c.state = 'RECOIL_LIGHT';
@@ -30,7 +30,6 @@ export function updateAshWolf(state, c, dt, events) {
     return;
   }
 
-  // Hit palisade barricade if rushing through one
   for (const s of state.world.structures) {
     if (s.type !== 'palisade' || s.hp <= 0) continue;
     const sd = Math.hypot(c.x - s.x, c.y - s.y);
@@ -46,6 +45,19 @@ export function updateAshWolf(state, c, dt, events) {
         spawnPopup(state, s.x, s.y - 24, `SPIKES -${s.thorns}`, '#f0b86e');
       }
     }
+  }
+
+  // Scented Bait Lure: Wolves break off chase to devour tossed Raw Meat (luring them into Snares or Boars!)
+  const bait = findNearestBait(state, c.x, c.y, 380);
+  if (bait && c.state !== 'LUNGE') {
+    const bang = Math.atan2(bait.y - c.y, bait.x - c.x);
+    const bdist = Math.hypot(bait.x - c.x, bait.y - c.y);
+    c.state = 'LURED_BY_BAIT';
+    c.facing = bang;
+    c.vx += (Math.cos(bang) * spec.speed * 1.05 - c.vx) * Math.min(1, dt * 6);
+    c.vy += (Math.sin(bang) * spec.speed * 1.05 - c.vy) * Math.min(1, dt * 6);
+    if (bdist < 22) bait.life = 0;
+    return;
   }
 
   if (c.state === 'TELEGRAPH_LUNGE') {
@@ -75,6 +87,7 @@ export function updateAshWolf(state, c, dt, events) {
 
   const nearH = getNearestHearth(state, c.x, c.y);
   const warded = isPointWarded(state, c.x, c.y);
+  const scentBonus = (p.scentLevel ?? 0) * 210;
 
   if (dist < spec.attackRange && c.attackCooldown <= 0) {
     c.state = 'TELEGRAPH_LUNGE';
@@ -84,9 +97,8 @@ export function updateAshWolf(state, c, dt, events) {
     return;
   }
 
-  if (dist < spec.detectRange) {
+  if (dist < spec.detectRange + scentBonus) {
     c.state = 'STALK_PERIMETER';
-    // Circle around hearth edge slightly before darting in
     const flankBias = warded && nearH && nearH.dist < 170 ? 0.85 : 0.25;
     const moveAng = angToPlayer + flankBias * c.flankDir;
     c.facing = angToPlayer;

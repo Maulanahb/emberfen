@@ -1,15 +1,16 @@
 import { CAMERA_CFG, PLAYER_CFG, WORLD } from '../config/constants.js';
 import { createRng } from './seededRandom.js';
 
-export function createGameState(seed = 7) {
+export function createGameState(seed = 7, difficulty = 'warden') {
   return {
     seed,
+    difficulty,
     rng: createRng(seed),
-    mode: 'title', // 'title' | 'playing' | 'victory' | 'gameover'
+    mode: 'title',
     elapsed: 0,
     hitstop: 0,
     day: 1,
-    dayProgress: 0.16, // 0..1 within day
+    dayProgress: 0.16,
     phase: 'DAY',
     darkness: 0.04,
     weather: {
@@ -34,6 +35,8 @@ export function createGameState(seed = 7) {
       stamina: PLAYER_CFG.maxStamina,
       bleedSec: 0,
       wetness: 0,
+      hasFurMantle: false,
+      scentLevel: 0,
       dodgeTimer: 0,
       dodgeCooldown: 0,
       dodgeDirX: 0,
@@ -73,7 +76,19 @@ export function createGameState(seed = 7) {
       pools: [],
       paths: [],
       decor: [],
+      vents: [],
+      baits: [],
+      projectiles: [],
+      firePools: [],
+      lightLinks: [],
+      relaysEnabled: true,
+      activeRelayCount: 0,
+      gridDrawMult: 1.0,
+      overchargeSec: 0,
+      tideLevel: 0.12,
+      tideLabel: 'LOW TIDE · SHOALS OPEN',
       beaconStage: 0,
+      bossSpawnedDays: [],
       nextId: 1,
     },
     creatures: [],
@@ -120,6 +135,8 @@ export function createGameState(seed = 7) {
         threatsDefeated: 0,
         snaresTriggered: 0,
         dilemmasResolved: 0,
+        turfClashes: 0,
+        bossesSlain: 0,
         nightsSurvived: 0,
       },
       feats: [],
@@ -139,9 +156,7 @@ export function recordTelemetrySample(state) {
     fuel: hearth ? Math.round(hearth.fuel) : 0,
     threats: state.creatures.length,
   });
-  if (state.telemetry.samples.length > 140) {
-    state.telemetry.samples.shift();
-  }
+  if (state.telemetry.samples.length > 140) state.telemetry.samples.shift();
 }
 
 export function logChronicleEvent(state, icon, label) {
@@ -152,7 +167,5 @@ export function logChronicleEvent(state, icon, label) {
     icon,
     label,
   });
-  if (state.telemetry.events.length > 24) {
-    state.telemetry.events.shift();
-  }
+  if (state.telemetry.events.length > 24) state.telemetry.events.shift();
 }

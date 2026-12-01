@@ -1,14 +1,15 @@
 import { hash2D } from '../core/seededRandom.js';
 
-export const INK = '#16110e';
-export const WARM_OUTLINE = '#261b14';
+export const INK = '#17110d';
+export const WARM_OUTLINE = '#291c13';
 
 export function createGroundPatterns(ctx) {
+  // Distinctive Nordic Autumn Taiga & Glacier Valley palette (breaks away from dark-olive swamp cluster!)
   const specs = {
-    clearing: { base: '#66744a', blotchA: '#5b6840', blotchB: '#7a895a', stroke: '#465232', speck: '#8d9b69' },
-    pines: { base: '#3e533b', blotchA: '#344732', blotchB: '#4d6546', stroke: '#273826', speck: '#5d7452' },
-    quarry: { base: '#6d695e', blotchA: '#5f5b51', blotchB: '#807b6f', stroke: '#49453e', speck: '#948e80' },
-    fen: { base: '#314541', blotchA: '#283936', blotchB: '#3f5750', stroke: '#1f2e2b', speck: '#527067' },
+    clearing: { base: '#797f4d', blotchA: '#6b7142', blotchB: '#94945c', stroke: '#545b35', speck: '#bfa867' },
+    pines: { base: '#44593e', blotchA: '#384b34', blotchB: '#596e4b', stroke: '#2c3d29', speck: '#c48f45' },
+    quarry: { base: '#7d7567', blotchA: '#6c6558', blotchB: '#948a78', stroke: '#554f45', speck: '#b0a48e' },
+    fen: { base: '#344c47', blotchA: '#2a3e3b', blotchB: '#446159', stroke: '#20322f', speck: '#64877c' },
   };
   const patterns = {};
   for (const [key, pal] of Object.entries(specs)) {
@@ -20,15 +21,13 @@ export function createGroundPatterns(ctx) {
     g.fillStyle = pal.base;
     g.fillRect(0, 0, size, size);
 
-    // Painterly organic terrain blotches wrapped seamlessly across tile edges
-    for (let i = 0; i < 42; i++) {
+    for (let i = 0; i < 46; i++) {
       const cx = hash2D(i, 1, key.length * 17) * size;
       const cy = hash2D(i, 2, key.length * 17) * size;
       const rx = 24 + hash2D(i, 3, key.length * 17) * 44;
       const ry = 14 + hash2D(i, 4, key.length * 17) * 26;
-      const col = i % 2 === 0 ? pal.blotchA : pal.blotchB;
-      g.fillStyle = col;
-      g.globalAlpha = 0.24;
+      g.fillStyle = i % 2 === 0 ? pal.blotchA : pal.blotchB;
+      g.globalAlpha = 0.25;
       for (const ox of [-size, 0, size]) {
         for (const oy of [-size, 0, size]) {
           g.beginPath();
@@ -38,10 +37,9 @@ export function createGroundPatterns(ctx) {
       }
     }
 
-    // Fine hand-inked woodcut hatch strokes, pine needles, or slate fissures
-    g.globalAlpha = 0.34;
-    g.lineWidth = 1.25;
-    for (let i = 0; i < 72; i++) {
+    g.globalAlpha = 0.36;
+    g.lineWidth = 1.3;
+    for (let i = 0; i < 76; i++) {
       const x = hash2D(i, 7, key.length * 29) * size;
       const y = hash2D(i, 8, key.length * 29) * size;
       const len = 7 + hash2D(i, 9, key.length * 29) * 12;
@@ -62,15 +60,13 @@ export function createGroundPatterns(ctx) {
   return patterns;
 }
 
-export function drawWoodcutPanel(ctx, x, y, w, h, radius = 9, fill = 'rgba(26, 20, 15, 0.92)', border = '#c49444') {
+export function drawWoodcutPanel(ctx, x, y, w, h, radius = 9, fill = 'rgba(26, 20, 15, 0.92)', border = '#c99744') {
   ctx.save();
-  // Soft carved drop shadow
-  ctx.fillStyle = 'rgba(8, 6, 5, 0.42)';
+  ctx.fillStyle = 'rgba(8, 6, 5, 0.44)';
   ctx.beginPath();
   ctx.roundRect(x + 2, y + 4, w, h, radius);
   ctx.fill();
 
-  // Main woodcut slate fill
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, radius);
   ctx.fillStyle = fill;
@@ -79,15 +75,13 @@ export function drawWoodcutPanel(ctx, x, y, w, h, radius = 9, fill = 'rgba(26, 2
   ctx.strokeStyle = border;
   ctx.stroke();
 
-  // Inner parchment hairline + subtle top sheen
   ctx.beginPath();
   ctx.roundRect(x + 3.5, y + 3.5, w - 7, h - 7, Math.max(2, radius - 2.5));
   ctx.lineWidth = 1;
-  ctx.strokeStyle = 'rgba(244, 212, 138, 0.25)';
+  ctx.strokeStyle = 'rgba(246, 214, 140, 0.26)';
   ctx.stroke();
 
-  // 4 tiny hammered brass corner rivets
-  ctx.fillStyle = '#d9ac59';
+  ctx.fillStyle = '#dfb05b';
   for (const [rx, ry] of [[x + 7, y + 7], [x + w - 7, y + 7], [x + 7, y + h - 7], [x + w - 7, y + h - 7]]) {
     ctx.beginPath();
     ctx.arc(rx, ry, 1.7, 0, Math.PI * 2);

@@ -2,11 +2,13 @@ import { WORLD } from '../config/constants.js';
 import { getRecipeById } from '../config/recipes.js';
 import { logChronicleEvent } from '../core/gameState.js';
 import { addItem, consumeIngredients, getItemCount, hasIngredients, removeItem } from './inventorySystem.js';
+import { computeLightNetwork } from './lightNetwork.js';
 import { getNearestHearth } from '../world/lightingField.js';
 import { spawnParticles, spawnPopup } from '../combat/hitFeedback.js';
 
 const STRUCTURE_STATS = {
   hearth: { radius: 24, maxHp: 180, fuel: 85, solid: true },
+  brazier: { radius: 18, maxHp: 130, solid: true, relayLit: false, frozenSec: 0 },
   shelter: { radius: 34, maxHp: 210, solid: false },
   palisade: { radius: 22, maxHp: 140, thorns: 11, solid: true },
   snare: { radius: 18, maxHp: 70, armed: true, solid: false },
@@ -17,7 +19,7 @@ export function canPlaceStructureAt(state, buildType, x, y) {
   const spec = STRUCTURE_STATS[buildType];
   if (!spec) return false;
   if (x < 90 || x > WORLD.width - 90 || y < 90 || y > WORLD.height - 90) return false;
-  if (Math.hypot(x - state.player.x, y - state.player.y) > 210) return false;
+  if (Math.hypot(x - state.player.x, y - state.player.y) > 220) return false;
   for (const pool of state.world.pools) {
     if (((x - pool.x) / (pool.rx + 18)) ** 2 + ((y - pool.y) / (pool.ry + 18)) ** 2 < 1) return false;
   }
@@ -52,14 +54,18 @@ export function placeStructure(state, recipeId, x, y, events, bypassCost = false
     thorns: spec.thorns ?? 0,
     armed: spec.armed ?? false,
     progress: spec.progress ?? 0,
+    relayLit: spec.relayLit ?? false,
+    frozenSec: spec.frozenSec ?? 0,
     meatLoaded: recipe.buildType === 'dryingRack' ? 1 : 0,
   };
   state.world.structures.push(built);
   state.player.buildRecipeId = null;
   state.telemetry.stats.built += 1;
+  computeLightNetwork(state);
   if (!silent) {
     spawnParticles(state, x, y - 6, '#e3be7a', 14, 150);
-    spawnPopup(state, x, y - 34, `BUILT ${recipe.name.toUpperCase()}`, '#ffe08a');
+    const label = built.type === 'brazier' && built.relayLit ? 'RELAY LINKED!' : `BUILT ${recipe.name.toUpperCase()}`;
+    spawnPopup(state, x, y - 34, label, '#ffe08a');
     logChronicleEvent(state, '⛺', `Built ${recipe.name}`);
     events.emit('build', { type: built.type, x, y });
   }
@@ -68,7 +74,7 @@ export function placeStructure(state, recipeId, x, y, events, bypassCost = false
 
 export function tryStokeNearestHearth(state, events) {
   const near = getNearestHearth(state, state.player.x, state.player.y);
-  if (!near || near.dist > 130) return false;
+  if (!near || near.dist > 135) return false;
   if (getItemCount(state, 'wood') < 1) {
     state.ui.toastText = 'Need 1 Pine Wood to stoke Hearth';
     state.ui.toastTimer = 2.0;
@@ -77,6 +83,7 @@ export function tryStokeNearestHearth(state, events) {
   removeItem(state, 'wood', 1);
   near.hearth.fuel = Math.min(100, near.hearth.fuel + 28);
   state.player.warmth = Math.min(100, state.player.warmth + 12);
+  computeLightNetwork(state);
   spawnParticles(state, near.hearth.x, near.hearth.y - 12, '#ff9d3b', 16, 150);
   spawnPopup(state, near.hearth.x, near.hearth.y - 36, 'HEARTH STOKED +28%', '#ffb85c');
   events.emit('stoke', { x: near.hearth.x, y: near.hearth.y });

@@ -116,6 +116,14 @@ export function renderLightingAndWeather(ctx, state, viewW, viewH) {
         ctx.beginPath();
         ctx.arc(sx + 25 * flip, sy - 16, 3.4, 0, Math.PI * 2);
         ctx.fill();
+      } else if (c.kind === 'frostLeviathan') {
+        ctx.fillStyle = c.carapaceCrackedSec > 0 ? '#ffd078' : '#a8f8ff';
+        ctx.shadowColor = c.carapaceCrackedSec > 0 ? '#ff9d3b' : '#5ce6ff';
+        ctx.shadowBlur = 18;
+        ctx.beginPath();
+        ctx.arc(sx + Math.cos(c.facing) * 16 - Math.sin(c.facing) * 8, sy + Math.sin(c.facing) * 16 + Math.cos(c.facing) * 8, 4.2, 0, Math.PI * 2);
+        ctx.arc(sx + Math.cos(c.facing) * 16 + Math.sin(c.facing) * 8, sy + Math.sin(c.facing) * 16 - Math.cos(c.facing) * 8, 4.2, 0, Math.PI * 2);
+        ctx.fill();
       }
       ctx.restore();
     }

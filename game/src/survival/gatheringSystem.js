@@ -1,6 +1,7 @@
 import { ITEMS, PLAYER_CFG } from '../config/constants.js';
 import { NODE_SPECS, spawnGroundDrop } from '../world/resourceNodes.js';
 import { addItem } from './inventorySystem.js';
+import { emitNoiseRipple } from './scentAndNoise.js';
 import { spawnParticles, spawnPopup, triggerHitstop } from '../combat/hitFeedback.js';
 
 export function tryHarvestNode(state, events) {
@@ -11,11 +12,11 @@ export function tryHarvestNode(state, events) {
   let best = null;
   let bestScore = Infinity;
   for (const node of state.world.nodes) {
-    if (node.depleted) continue;
+    if (node.depleted || node.submerged) continue;
     const dist = Math.hypot(node.x - p.x, node.y - p.y);
     if (dist > PLAYER_CFG.harvestReach + node.radius) continue;
     const ang = Math.atan2(node.y - p.y, node.x - p.x);
-    let diff = Math.abs(Math.atan2(Math.sin(ang - p.facing), Math.cos(ang - p.facing)));
+    const diff = Math.abs(Math.atan2(Math.sin(ang - p.facing), Math.cos(ang - p.facing)));
     const score = dist + diff * 35;
     if (score < bestScore) {
       bestScore = score;
@@ -30,9 +31,11 @@ export function tryHarvestNode(state, events) {
   p.attackCooldown = 0.34;
   p.attackKind = activeSlot?.item ?? 'hatchet';
   triggerHitstop(state, 0.032, 3.5);
+  emitNoiseRipple(state, best.x, best.y, 135, 'rgba(242, 224, 178, 0.48)');
 
-  const chipColor = best.kind.includes('flint') || best.kind.includes('Iron') || best.kind.includes('salt')
-    ? '#d9e6f2' : best.kind === 'berryBramble' ? '#d94854' : '#c9935b';
+  const chipColor = best.kind === 'sulfurDeposit' ? '#f5df66'
+    : best.kind.includes('flint') || best.kind.includes('Iron') || best.kind.includes('salt') ? '#d9e6f2'
+      : best.kind === 'berryBramble' ? '#d94854' : best.kind === 'birchTree' ? '#f2ba49' : '#c9935b';
   spawnParticles(state, best.x, best.y - 8, chipColor, 7, 130);
   events.emit('harvestHit', { kind: best.kind, x: best.x, y: best.y });
 

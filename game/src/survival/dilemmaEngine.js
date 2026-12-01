@@ -3,6 +3,7 @@ import { WORLD } from '../config/constants.js';
 import { clamp } from '../core/seededRandom.js';
 import { logChronicleEvent } from '../core/gameState.js';
 import { addItem, getItemCount, removeItem } from './inventorySystem.js';
+import { computeLightNetwork } from './lightNetwork.js';
 import { getNearestHearth } from '../world/lightingField.js';
 import { spawnParticles, spawnPopup } from '../combat/hitFeedback.js';
 
@@ -24,21 +25,19 @@ export function updateDilemmaEngine(state, dt, events) {
   const distCamp = Math.hypot(p.x - WORLD.campX, p.y - WORLD.campY);
   let chosen = null;
 
-  if ((state.weather.id === 'SLEET_SQUALL' || state.phase === 'DUSK') && getItemCount(state, 'wood') >= 3 && !state.dilemma.seenIds.includes('sleetSquall')) {
+  if (state.phase === 'DUSK' && state.world.activeRelayCount > 0 && getItemCount(state, 'wood') >= 3 && !state.dilemma.seenIds.includes('relayOverload')) {
+    chosen = 'relayOverload';
+  } else if ((state.weather.id === 'SLEET_SQUALL' || state.phase === 'DUSK') && getItemCount(state, 'wood') >= 3 && !state.dilemma.seenIds.includes('sleetSquall')) {
     chosen = 'sleetSquall';
   } else if (state.phase === 'DUSK' && distCamp > 360 && getItemCount(state, 'wood') >= 3 && !state.dilemma.seenIds.includes('duskOverload')) {
     chosen = 'duskOverload';
-  } else if (getItemCount(state, 'rawMeat') >= 1 && p.nearHearth && !state.dilemma.seenIds.includes('spoilingCatch')) {
-    chosen = 'spoilingCatch';
-  } else if (state.phase === 'NIGHT' && getItemCount(state, 'salt') >= 1 && state.creatures.some((c) => c.kind === 'mireStalker') && !state.dilemma.seenIds.includes('fogBreach')) {
+  } else if (getItemCount(state, 'rawMeat') >= 1 && p.nearHearth && !state.dilemma.seenIds.includes('kettleBrew')) {
+    chosen = 'kettleBrew';
+  } else if (state.phase === 'NIGHT' && getItemCount(state, 'salt') >= 1 && !state.dilemma.seenIds.includes('fogBreach')) {
     chosen = 'fogBreach';
-  } else if (state.day >= 2 && state.phase === 'DAWN' && getItemCount(state, 'berries') >= 2 && !state.dilemma.seenIds.includes('woundedScout')) {
-    chosen = 'woundedScout';
   }
 
-  if (chosen) {
-    triggerDilemmaById(state, chosen, events);
-  }
+  if (chosen) triggerDilemmaById(state, chosen, events);
 }
 
 export function resolveDilemmaChoice(state, choiceKey, events) {
@@ -47,7 +46,6 @@ export function resolveDilemmaChoice(state, choiceKey, events) {
   const opt = choiceKey === '1' ? active.optionA : active.optionB;
   if (!opt) return false;
 
-  // Spend what is available up to listed cost (soft fallback so player is never soft-locked)
   for (const [itemId, need] of Object.entries(opt.cost ?? {})) {
     const have = getItemCount(state, itemId);
     if (have > 0) removeItem(state, itemId, Math.min(have, need));
@@ -61,8 +59,14 @@ export function resolveDilemmaChoice(state, choiceKey, events) {
   if (eff.stamina) p.stamina = clamp(p.stamina + eff.stamina, 0, 100);
   if (eff.speedBoostSec) p.speedBoostSec = Math.max(p.speedBoostSec, eff.speedBoostSec);
   if (eff.critBoostSec) p.critBoostSec = Math.max(p.critBoostSec, eff.critBoostSec);
-  if (eff.wardPulseSec) p.wardPulseSec = Math.max(p.wardPulseSec, eff.wardPulseSec);
-
+  if (eff.wardPulseSec) {
+    p.wardPulseSec = Math.max(p.wardPulseSec, eff.wardPulseSec);
+    state.world.overchargeSec = Math.max(state.world.overchargeSec ?? 0, eff.wardPulseSec * 0.5);
+  }
+  if (eff.severRelays) {
+    state.world.relaysEnabled = false;
+    computeLightNetwork(state);
+  }
   if (eff.hearthFuel) {
     const near = getNearestHearth(state, p.x, p.y);
     if (near) near.hearth.fuel = clamp(near.hearth.fuel + eff.hearthFuel, 0, 100);
@@ -73,9 +77,7 @@ export function resolveDilemmaChoice(state, choiceKey, events) {
     }
   }
   if (eff.addItems) {
-    for (const [itemId, count] of Object.entries(eff.addItems)) {
-      addItem(state, itemId, count);
-    }
+    for (const [itemId, count] of Object.entries(eff.addItems)) addItem(state, itemId, count);
   }
 
   state.dilemma.history.push({ title: active.title, choice: opt.label, day: state.day });

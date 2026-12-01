@@ -1,5 +1,6 @@
 import { PLAYER_CFG, WORLD } from '../config/constants.js';
 import { clamp } from '../core/seededRandom.js';
+import { isInRiverWater } from '../world/tideAndVents.js';
 import { spawnParticles } from './hitFeedback.js';
 
 function pushOutCircle(p, ox, oy, radius) {
@@ -43,7 +44,8 @@ export function updatePlayerController(state, input, dt, events) {
   } else {
     const boost = p.speedBoostSec > 0 ? 1.24 : 1.0;
     const coldSlow = p.warmth < 15 ? 0.82 : 1.0;
-    const targetSpeed = (wantsSprint ? PLAYER_CFG.sprintSpeed : PLAYER_CFG.walkSpeed) * boost * coldSlow;
+    const riverWade = isInRiverWater(state, p.x, p.y) ? 0.72 : 1.0;
+    const targetSpeed = (wantsSprint ? PLAYER_CFG.sprintSpeed : PLAYER_CFG.walkSpeed) * boost * coldSlow * riverWade;
     const tvx = move.x * targetSpeed;
     const tvy = move.y * targetSpeed;
     const accel = Math.min(1, dt * 15);

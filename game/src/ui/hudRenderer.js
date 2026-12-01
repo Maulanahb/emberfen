@@ -1,36 +1,28 @@
 import { ITEMS } from '../config/constants.js';
+import { getCycleInfo } from '../config/cycleForecast.js';
 import { formatPhaseCountdown } from '../world/dayNightCycle.js';
 import { drawWoodcutPanel, INK } from '../render/paletteAndTextures.js';
 
 function drawVitalIcon(ctx, kind, cx, cy) {
   ctx.save();
   ctx.translate(cx, cy);
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 1.6;
+  ctx.strokeStyle = INK; ctx.lineWidth = 1.6;
   if (kind === 'health') {
     ctx.fillStyle = '#e04f44';
     ctx.beginPath();
-    ctx.moveTo(0, 5.5);
-    ctx.bezierCurveTo(-8, 0, -8, -7, -3.5, -7);
-    ctx.bezierCurveTo(-1, -7, 0, -4.5, 0, -3.5);
-    ctx.bezierCurveTo(0, -4.5, 1, -7, 3.5, -7);
-    ctx.bezierCurveTo(8, -7, 8, 0, 0, 5.5);
+    ctx.moveTo(0, 5.5); ctx.bezierCurveTo(-8, 0, -8, -7, -3.5, -7); ctx.bezierCurveTo(-1, -7, 0, -4.5, 0, -3.5);
+    ctx.bezierCurveTo(0, -4.5, 1, -7, 3.5, -7); ctx.bezierCurveTo(8, -7, 8, 0, 0, 5.5);
     ctx.fill(); ctx.stroke();
   } else if (kind === 'hunger') {
     ctx.fillStyle = '#e69f3c';
     ctx.beginPath(); ctx.ellipse(-1, -1, 6.2, 4.4, -0.45, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#f5ebd1';
-    ctx.beginPath(); ctx.arc(5, 3, 2.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#f5ebd1'; ctx.beginPath(); ctx.arc(5, 3, 2.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   } else {
     ctx.fillStyle = '#f5822b';
     ctx.beginPath();
-    ctx.moveTo(0, -7.5);
-    ctx.quadraticCurveTo(6.5, -1, 4.5, 5);
-    ctx.quadraticCurveTo(0, 7.5, -4.5, 5);
-    ctx.quadraticCurveTo(-6.5, -1, 0, -7.5);
+    ctx.moveTo(0, -7.5); ctx.quadraticCurveTo(6.5, -1, 4.5, 5); ctx.quadraticCurveTo(0, 7.5, -4.5, 5); ctx.quadraticCurveTo(-6.5, -1, 0, -7.5);
     ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#ffe570';
-    ctx.beginPath(); ctx.arc(0, 1.5, 2.4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffe570'; ctx.beginPath(); ctx.arc(0, 1.5, 2.4, 0, Math.PI * 2); ctx.fill();
   }
   ctx.restore();
 }
@@ -38,41 +30,34 @@ function drawVitalIcon(ctx, kind, cx, cy) {
 function drawItemIcon(ctx, itemId, cx, cy) {
   ctx.save();
   ctx.translate(cx, cy);
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 1.8;
+  ctx.strokeStyle = INK; ctx.lineWidth = 1.8;
   if (itemId === 'wood') {
-    ctx.fillStyle = '#a86b3c';
-    ctx.beginPath(); ctx.roundRect(-12, -5, 24, 10, 3); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#d6a674';
-    ctx.beginPath(); ctx.ellipse(10, 0, 3.5, 5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#a86b3c'; ctx.beginPath(); ctx.roundRect(-12, -5, 24, 10, 3); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#d6a674'; ctx.beginPath(); ctx.ellipse(10, 0, 3.5, 5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   } else if (itemId === 'flint') {
-    ctx.fillStyle = '#9aa8b5';
-    ctx.beginPath(); ctx.moveTo(-10, 8); ctx.lineTo(-4, -10); ctx.lineTo(10, -4); ctx.lineTo(8, 9); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#9aa8b5'; ctx.beginPath(); ctx.moveTo(-10, 8); ctx.lineTo(-4, -10); ctx.lineTo(10, -4); ctx.lineTo(8, 9); ctx.closePath(); ctx.fill(); ctx.stroke();
+  } else if (itemId === 'sulfur') {
+    ctx.fillStyle = '#f0d246'; ctx.beginPath(); ctx.moveTo(-9, 7); ctx.lineTo(-5, -9); ctx.lineTo(7, -8); ctx.lineTo(10, 6); ctx.closePath(); ctx.fill(); ctx.stroke();
   } else if (itemId === 'berries') {
     ctx.fillStyle = '#cf3c49';
     for (const [bx, by] of [[-5, 2], [5, 3], [0, -5]]) { ctx.beginPath(); ctx.arc(bx, by, 5.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
   } else if (itemId === 'rawMeat' || itemId === 'jerky') {
     ctx.fillStyle = itemId === 'jerky' ? '#8c3b27' : '#cc544b';
     ctx.beginPath(); ctx.ellipse(0, 0, 12, 8, -0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#f2e4c9';
-    ctx.beginPath(); ctx.arc(-4, -1, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#f2e4c9'; ctx.beginPath(); ctx.arc(-4, -1, 3, 0, Math.PI * 2); ctx.fill();
   } else if (itemId === 'bogIron') {
-    ctx.fillStyle = '#6c7f8f';
-    ctx.beginPath(); ctx.moveTo(-11, 7); ctx.lineTo(-8, -8); ctx.lineTo(5, -10); ctx.lineTo(12, 4); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#6c7f8f'; ctx.beginPath(); ctx.moveTo(-11, 7); ctx.lineTo(-8, -8); ctx.lineTo(5, -10); ctx.lineTo(12, 4); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#d97b43'; ctx.fillRect(-3, -4, 6, 5);
   } else if (itemId === 'resin') {
-    ctx.fillStyle = '#f0a332';
-    ctx.beginPath(); ctx.moveTo(0, -11); ctx.quadraticCurveTo(10, 2, 0, 10); ctx.quadraticCurveTo(-10, 2, 0, -11); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#f0a332'; ctx.beginPath(); ctx.moveTo(0, -11); ctx.quadraticCurveTo(10, 2, 0, 10); ctx.quadraticCurveTo(-10, 2, 0, -11); ctx.fill(); ctx.stroke();
   } else if (itemId === 'reeds') {
     ctx.strokeStyle = '#a8b865'; ctx.lineWidth = 2.6;
     for (const dx of [-6, 0, 6]) { ctx.beginPath(); ctx.moveTo(dx, 10); ctx.lineTo(dx + 2, -10); ctx.stroke(); }
   } else if (itemId === 'silverMoss' || itemId === 'poultice') {
-    ctx.fillStyle = '#75ccb8';
-    ctx.beginPath(); ctx.arc(0, 0, 9.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#75ccb8'; ctx.beginPath(); ctx.arc(0, 0, 9.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#e8fff9'; ctx.fillRect(-2, -6, 4, 12); ctx.fillRect(-6, -2, 12, 4);
   } else if (itemId === 'salt') {
-    ctx.fillStyle = '#ddf2fa';
-    ctx.beginPath(); ctx.moveTo(0, -12); ctx.lineTo(9, 0); ctx.lineTo(0, 11); ctx.lineTo(-9, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ddf2fa'; ctx.beginPath(); ctx.moveTo(0, -12); ctx.lineTo(9, 0); ctx.lineTo(0, 11); ctx.lineTo(-9, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
   } else if (itemId === 'hatchet') {
     ctx.strokeStyle = '#99643a'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(-9, 10); ctx.lineTo(7, -8); ctx.stroke();
     ctx.fillStyle = '#c4cfd9'; ctx.beginPath(); ctx.moveTo(2, -9); ctx.lineTo(12, -10); ctx.lineTo(11, 0); ctx.lineTo(3, -1); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -83,6 +68,14 @@ function drawItemIcon(ctx, itemId, cx, cy) {
   } else if (itemId === 'spear') {
     ctx.strokeStyle = '#9e6b40'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-12, 11); ctx.lineTo(8, -9); ctx.stroke();
     ctx.fillStyle = '#dde7f0'; ctx.beginPath(); ctx.moveTo(4, -10); ctx.lineTo(13, -13); ctx.lineTo(10, -4); ctx.closePath(); ctx.fill(); ctx.stroke();
+  } else if (itemId === 'recurveBow') {
+    ctx.strokeStyle = '#c4854a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(-2, 0, 11, -1.2, 1.2); ctx.stroke();
+    ctx.strokeStyle = '#f2e8d0'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(2, -10); ctx.lineTo(-1, 0); ctx.lineTo(2, 10); ctx.stroke();
+    ctx.strokeStyle = '#ffe599'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-3, 0); ctx.lineTo(12, 0); ctx.stroke();
+  } else if (itemId === 'emberFlask') {
+    ctx.fillStyle = '#ff7324'; ctx.beginPath(); ctx.arc(0, 2, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffe473'; ctx.beginPath(); ctx.arc(-1, 1, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#8f5c34'; ctx.fillRect(-3, -10, 6, 4);
   } else if (itemId === 'lantern') {
     ctx.strokeStyle = '#d9a84e'; ctx.lineWidth = 2.4; ctx.strokeRect(-7, -8, 14, 16);
     ctx.fillStyle = '#7ceeff'; ctx.fillRect(-5, -6, 10, 12);
@@ -92,78 +85,70 @@ function drawItemIcon(ctx, itemId, cx, cy) {
 
 function drawVitalBar(ctx, x, y, w, label, value, color, iconKind) {
   drawVitalIcon(ctx, iconKind, x + 7, y + 7);
-  ctx.fillStyle = '#f2e0bd';
-  ctx.font = '800 13px Segoe UI, sans-serif';
-  ctx.textAlign = 'left';
+  ctx.fillStyle = '#f2e0bd'; ctx.font = '800 13px Segoe UI, sans-serif'; ctx.textAlign = 'left';
   ctx.fillText(label, x + 19, y + 12);
-
-  ctx.textAlign = 'right';
-  ctx.fillStyle = value < 25 ? '#ff7c70' : '#fff5dc';
-  ctx.font = '800 14.5px Consolas, monospace';
+  ctx.textAlign = 'right'; ctx.fillStyle = value < 25 ? '#ff7c70' : '#fff5dc'; ctx.font = '800 14.5px Consolas, monospace';
   ctx.fillText(`${Math.round(value)}`, x + w, y + 12);
-
-  ctx.fillStyle = '#140f0c';
-  ctx.beginPath(); ctx.roundRect(x, y + 16, w, 9, 4); ctx.fill();
-  ctx.fillStyle = color;
-  ctx.beginPath(); ctx.roundRect(x + 1, y + 17, Math.max(0, (w - 2) * (value / 100)), 7, 3); ctx.fill();
+  ctx.fillStyle = '#140f0c'; ctx.beginPath(); ctx.roundRect(x, y + 16, w, 9, 4); ctx.fill();
+  ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(x + 1, y + 17, Math.max(0, (w - 2) * (value / 100)), 7, 3); ctx.fill();
 }
 
 export function renderHud(ctx, state, viewW, viewH) {
   const p = state.player;
   state.ui.clickableRects = [];
+  const cycle = getCycleInfo(state.day);
 
-  // 1. TOP-LEFT: Compact Carved Woodcut Vitals Plaque
-  drawWoodcutPanel(ctx, 16, 14, 228, 116, 9);
-  drawVitalBar(ctx, 28, 22, 204, 'HEALTH', p.health, '#d94b41', 'health');
-  drawVitalBar(ctx, 28, 51, 204, 'HUNGER', p.hunger, '#de983a', 'hunger');
-  drawVitalBar(ctx, 28, 80, 204, 'WARMTH', p.warmth, p.warmth < 28 ? '#6bc5e8' : '#f27d32', 'warmth');
+  // 1. TOP-LEFT: Compact Woodcut Vitals Plaque + Armor/Relay Badge
+  const hasGrid = (state.world.activeRelayCount ?? 0) > 0;
+  drawWoodcutPanel(ctx, 16, 14, 232, hasGrid ? 136 : 116, 9);
+  drawVitalBar(ctx, 28, 22, 208, 'HEALTH', p.health, '#d94b41', 'health');
+  drawVitalBar(ctx, 28, 51, 208, 'HUNGER', p.hunger, '#de983a', 'hunger');
+  drawVitalBar(ctx, 28, 80, 208, 'WARMTH', p.warmth, p.warmth < 28 ? '#6bc5e8' : '#f27d32', 'warmth');
 
   const statusCol = p.statusTag.includes('BLEED') || p.statusTag.includes('FREEZ') || p.statusTag.includes('STARV')
     ? '#a6322b' : p.statusTag.includes('SHELTER') || p.statusTag.includes('WARM') ? '#35694b' : '#4a3a28';
-  ctx.fillStyle = statusCol;
-  ctx.beginPath(); ctx.roundRect(28, 108, 204, 15, 4); ctx.fill();
-  ctx.fillStyle = '#fff5dc';
-  ctx.font = '800 10.5px Segoe UI, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText(p.statusTag, 130, 119);
+  ctx.fillStyle = statusCol; ctx.beginPath(); ctx.roundRect(28, 108, 208, 15, 4); ctx.fill();
+  ctx.fillStyle = '#fff5dc'; ctx.font = '800 10.5px Segoe UI, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText(p.statusTag, 132, 119);
 
-  // 2. TOP-CENTER: Brass Day/Night Sundial & Weather Medallion
-  const dialW = 308;
+  if (hasGrid) {
+    ctx.fillStyle = state.world.relaysEnabled ? '#a36b28' : '#3d4f5c';
+    ctx.beginPath(); ctx.roundRect(28, 127, 208, 15, 4); ctx.fill();
+    ctx.fillStyle = '#ffe9b0'; ctx.font = '700 10px Consolas, monospace';
+    const relayTxt = state.world.relaysEnabled
+      ? `RELAYS ${state.world.activeRelayCount} · ${state.world.gridDrawMult.toFixed(1)}x FUEL [T]`
+      : 'RELAYS SEVERED · FUEL SAVED [T]';
+    ctx.fillText(relayTxt, 132, 138);
+  }
+
+  // 2. TOP-CENTER: Brass Sundial, Named Cycle, Tidal Basin & Weather Medallion
+  const dialW = 406;
   const dialX = Math.round((viewW - dialW) * 0.5);
   drawWoodcutPanel(ctx, dialX, 14, dialW, 66, 10);
 
-  const arcCx = dialX + 38;
+  const arcCx = dialX + 36;
   const arcCy = 55;
-  ctx.strokeStyle = '#6b4f33';
-  ctx.lineWidth = 4;
+  ctx.strokeStyle = '#6b4f33'; ctx.lineWidth = 4;
   ctx.beginPath(); ctx.arc(arcCx, arcCy, 20, Math.PI, Math.PI * 2); ctx.stroke();
   const needleAng = Math.PI + state.dayProgress * Math.PI;
   ctx.fillStyle = state.phase === 'NIGHT' ? '#8ce4ff' : state.phase === 'DUSK' ? '#ff9142' : '#ffe169';
   ctx.beginPath(); ctx.arc(arcCx + Math.cos(needleAng) * 20, arcCy + Math.sin(needleAng) * 20, 6.8, 0, Math.PI * 2); ctx.fill();
   ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.stroke();
 
-  ctx.textAlign = 'left';
-  ctx.fillStyle = '#f7e1b5';
-  ctx.font = '800 15px Georgia, serif';
-  ctx.fillText(`DAY ${state.day} · ${state.phase}`, dialX + 70, 35);
-
-  ctx.fillStyle = state.phase === 'DUSK' ? '#ffb366' : '#c9b48d';
-  ctx.font = '700 12px Consolas, monospace';
-  ctx.fillText(formatPhaseCountdown(state.dayProgress), dialX + 70, 52);
+  ctx.textAlign = 'left'; ctx.fillStyle = '#f7e1b5'; ctx.font = '800 14px Georgia, serif';
+  ctx.fillText(`DAY ${state.day} · ${state.phase}`, dialX + 64, 35);
+  ctx.fillStyle = state.phase === 'DUSK' ? '#ffb366' : '#c9b48d'; ctx.font = '700 11.5px Consolas, monospace';
+  ctx.fillText(formatPhaseCountdown(state.dayProgress), dialX + 64, 51);
 
   ctx.textAlign = 'right';
-  ctx.fillStyle = state.weather.id === 'SLEET_SQUALL' ? '#9be0ff' : '#ebd9b7';
-  ctx.font = '700 12px Segoe UI, sans-serif';
-  ctx.fillText(state.weather.label.toUpperCase(), dialX + dialW - 14, 35);
+  ctx.fillStyle = state.weather.id === 'SLEET_SQUALL' ? '#9be0ff' : '#ebd9b7'; ctx.font = '700 11px Segoe UI, sans-serif';
+  ctx.fillText(`${cycle.name.toUpperCase()} · ${state.weather.label.toUpperCase()}`, dialX + dialW - 14, 35);
+  ctx.fillStyle = '#f5d27e'; ctx.font = '800 11.5px Consolas, monospace';
+  ctx.fillText(`BEACON ${state.world.beaconStage}/3`, dialX + dialW - 14, 51);
 
-  ctx.fillStyle = '#f5d27e';
-  ctx.font = '800 12px Consolas, monospace';
-  ctx.fillText(`BEACON ${state.world.beaconStage}/3`, dialX + dialW - 14, 52);
-
-  ctx.fillStyle = 'rgba(220, 198, 160, 0.78)';
-  ctx.font = '600 10.5px Segoe UI, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText(`NEXT: ${state.weather.nextLabel.toUpperCase()} (${Math.ceil(state.weather.secondsToChange)}s)`, dialX + dialW * 0.5 + 16, 71);
+  ctx.fillStyle = state.world.tideLevel > 0.65 ? '#8fe3ff' : 'rgba(224, 204, 166, 0.84)';
+  ctx.font = '700 10.5px Segoe UI, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText(`${state.world.tideLabel} · NEXT: ${state.weather.nextLabel.toUpperCase()}`, dialX + dialW * 0.5 + 14, 70);
 
   // 3. BOTTOM-CENTER: Carved 8-Slot Inventory Hotbar + Quick Craft/Log Buttons
   const slotSize = 54;
@@ -183,18 +168,14 @@ export function renderHud(ctx, state, viewW, viewH) {
     ctx.lineWidth = selected ? 2.4 : 1.4;
     ctx.beginPath(); ctx.roundRect(sx, sy, slotSize, slotSize, 6); ctx.fill(); ctx.stroke();
 
-    ctx.fillStyle = 'rgba(235, 217, 183, 0.68)';
-    ctx.font = '700 10px Consolas, monospace';
-    ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(235, 217, 183, 0.68)'; ctx.font = '700 10px Consolas, monospace'; ctx.textAlign = 'left';
     ctx.fillText(`${i + 1}`, sx + 4, sy + 12);
 
     const slot = state.inventory.hotbar[i];
     if (slot) {
       drawItemIcon(ctx, slot.item, sx + slotSize * 0.5, sy + slotSize * 0.5 - 2);
       if (slot.count > 1) {
-        ctx.fillStyle = '#fff5dc';
-        ctx.font = '800 13px Consolas, monospace';
-        ctx.textAlign = 'right';
+        ctx.fillStyle = '#fff5dc'; ctx.font = '800 13px Consolas, monospace'; ctx.textAlign = 'right';
         ctx.fillText(`${slot.count}`, sx + slotSize - 4, sy + slotSize - 5);
       }
     }
@@ -208,35 +189,28 @@ export function renderHud(ctx, state, viewW, viewH) {
   ];
   for (const b of buttons) {
     ctx.fillStyle = b.active ? '#b07832' : '#332519';
-    ctx.strokeStyle = b.active ? '#f7d47c' : '#8c6940';
-    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = b.active ? '#f7d47c' : '#8c6940'; ctx.lineWidth = 1.6;
     ctx.beginPath(); ctx.roundRect(btnX, b.y, 128, 24, 5); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#fff3d6';
-    ctx.font = '800 12px Segoe UI, sans-serif';
-    ctx.textAlign = 'center';
+    ctx.fillStyle = '#fff3d6'; ctx.font = '800 12px Segoe UI, sans-serif'; ctx.textAlign = 'center';
     ctx.fillText(b.label, btnX + 64, b.y + 16);
     state.ui.clickableRects.push({ x: btnX, y: b.y, w: 128, h: 24, action: b.action });
   }
 
-  // Active item short caption cleanly above hotbar (hidden only when dual drawers are open)
   const curSlot = state.inventory.hotbar[p.activeSlot];
   if (curSlot && ITEMS[curSlot.item] && !(state.ui.craftOpen && state.ui.chronicleOpen)) {
     const spec = ITEMS[curSlot.item];
-    const caption = `${spec.name} · ${spec.tag}` + (p.nearHearth ? ' · [F] Stoke Hearth' : '');
-    ctx.font = '700 12.5px Segoe UI, sans-serif';
-    ctx.textAlign = 'center';
+    const extras = (p.nearHearth ? ' · [F] Stoke' : '') + ' · [G] Toss Bait · [T] Relays';
+    const caption = `${spec.name} · ${spec.tag}${extras}`;
+    ctx.font = '700 12px Segoe UI, sans-serif'; ctx.textAlign = 'center';
     ctx.strokeStyle = INK; ctx.lineWidth = 3.5;
     ctx.strokeText(caption, viewW * 0.5, barY - 8);
-    ctx.fillStyle = '#f5dfb1';
-    ctx.fillText(caption, viewW * 0.5, barY - 8);
+    ctx.fillStyle = '#f5dfb1'; ctx.fillText(caption, viewW * 0.5, barY - 8);
   }
 
   if (state.ui.toastTimer > 0 && state.ui.toastText) {
-    const tw = Math.min(460, ctx.measureText(state.ui.toastText).width + 44);
+    const tw = Math.min(500, ctx.measureText(state.ui.toastText).width + 44);
     drawWoodcutPanel(ctx, (viewW - tw) * 0.5, 92, tw, 32, 7);
-    ctx.fillStyle = '#ffe5a3';
-    ctx.font = '700 13px Segoe UI, sans-serif';
-    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffe5a3'; ctx.font = '700 13px Segoe UI, sans-serif'; ctx.textAlign = 'center';
     ctx.fillText(state.ui.toastText, viewW * 0.5, 113);
   }
 }
