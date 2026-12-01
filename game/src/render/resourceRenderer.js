@@ -1,5 +1,5 @@
 import { isPointThawed } from '../world/tideAndVents.js';
-import { INK } from './paletteAndTextures.js';
+import { INK, SOFT_INK } from './paletteAndTextures.js';
 
 export function renderResourceNode(ctx, node, elapsed, atlas, state) {
   if (node.submerged) return;
@@ -62,11 +62,15 @@ export function renderResourceNode(ctx, node, elapsed, atlas, state) {
     ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.fillStyle = lit;
     ctx.beginPath(); ctx.moveTo(2 * s, -27 * s); ctx.lineTo(21 * s, -13 * s); ctx.lineTo(23 * s, 5); ctx.lineTo(3 * s, 4); ctx.closePath(); ctx.fill();
-    // Moss blotch & chiseled mineral vein
-    ctx.fillStyle = 'rgba(84, 118, 66, 0.52)';
+    // Moss blotch & chiseled mineral vein with softer internal line & diamond glint
+    ctx.fillStyle = 'rgba(84, 118, 66, 0.56)';
     ctx.beginPath(); ctx.ellipse(-12 * s, -6 * s, 8 * s, 5 * s, 0.4, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = vein;
+    ctx.fillStyle = vein; ctx.strokeStyle = SOFT_INK; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.moveTo(-4 * s, -22 * s); ctx.lineTo(12 * s, -12 * s); ctx.lineTo(5 * s, -2 * s); ctx.lineTo(-9 * s, -8 * s); ctx.closePath(); ctx.fill(); ctx.stroke();
+    if (node.kind === 'saltCluster') {
+      ctx.fillStyle = '#ffffff'; ctx.globalAlpha = 0.78;
+      ctx.beginPath(); ctx.arc(4 * s, -14 * s, 2.3 * s, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+    }
   } else if (node.kind === 'berryBramble') {
     ctx.strokeStyle = INK; ctx.lineWidth = 2.1;
     ctx.fillStyle = '#254226';

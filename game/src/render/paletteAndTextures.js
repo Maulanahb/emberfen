@@ -1,7 +1,8 @@
 import { hash2D } from '../core/seededRandom.js';
 
-export const INK = '#16100c';
-export const WARM_OUTLINE = '#2a1d14';
+export const INK = '#241912';
+export const SOFT_INK = 'rgba(36, 25, 18, 0.68)';
+export const WARM_OUTLINE = '#2e2017';
 
 export function createGroundPatterns(ctx) {
   const specs = {
@@ -66,6 +67,14 @@ export function createGroundPatterns(ctx) {
       g.beginPath();
       g.arc(x, y, 1.1 + hash2D(i, 15, key.length * 37) * 1.4, 0, Math.PI * 2);
       g.fill();
+    }
+    // Layer 4: Subtle storybook watercolor paper-grain wash
+    for (let i = 0; i < 55; i++) {
+      const gx = hash2D(i, 21, key.length * 43) * size;
+      const gy = hash2D(i, 22, key.length * 43) * size;
+      g.fillStyle = i % 2 === 0 ? '#f7ecd6' : '#1f1610';
+      g.globalAlpha = 0.065;
+      g.fillRect(gx, gy, 4 + hash2D(i, 23, 43) * 9, 1.8);
     }
     g.globalAlpha = 1;
     patterns[key] = ctx.createPattern(off, 'repeat');

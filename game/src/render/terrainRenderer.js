@@ -118,14 +118,25 @@ function renderShatterCreekAndBridge(ctx, state, view) {
   }
   ctx.setLineDash([]);
 
-  // Warm sunlit/dawn/dusk specular reflections dancing on river surface
-  const glintCol = state.phase === 'DAWN' ? 'rgba(255, 226, 148, 0.48)'
-    : state.phase === 'DUSK' ? 'rgba(255, 178, 108, 0.34)'
-      : state.darkness > 0.45 ? 'rgba(130, 218, 255, 0.26)' : 'rgba(240, 252, 255, 0.45)';
+  // Warm sunlit/dawn/dusk specular reflections & Beacon/Dawnbreaker water shimmer!
+  const glintCol = state.phase === 'DAWN' ? 'rgba(255, 226, 148, 0.52)'
+    : state.phase === 'DUSK' ? 'rgba(255, 178, 108, 0.36)'
+      : state.darkness > 0.45 ? 'rgba(130, 218, 255, 0.28)' : 'rgba(240, 252, 255, 0.46)';
   ctx.strokeStyle = glintCol; ctx.lineWidth = 2.4;
   for (let gx = xStart + 28; gx < xEnd; gx += 68) {
     const gy = sampleRiverCenterY(gx) + Math.sin(gx * 0.05 + state.elapsed * 2) * (hw * 0.42);
     ctx.beginPath(); ctx.moveTo(gx - 12, gy); ctx.lineTo(gx + 14, gy + 5); ctx.stroke();
+  }
+  if ((state.world.beaconStage ?? 0) >= 1) {
+    const rx = WORLD.bridgeX - 140;
+    const ry = sampleRiverCenterY(rx);
+    if (rx > view.left - 180 && rx < view.right + 180) {
+      const refG = ctx.createRadialGradient(rx, ry, 6, rx, ry, 96);
+      refG.addColorStop(0, state.phase === 'DAWN' ? 'rgba(255, 224, 126, 0.38)' : 'rgba(255, 168, 72, 0.24)');
+      refG.addColorStop(1, 'rgba(255, 168, 72, 0)');
+      ctx.fillStyle = refG;
+      ctx.beginPath(); ctx.ellipse(rx, ry, 96, hw * 0.72, 0.48, 0, Math.PI * 2); ctx.fill();
+    }
   }
 
   // Mossy river stones & bank reeds along creek shoals (skip bridge footprint)
@@ -433,6 +444,9 @@ export function renderTerrain(ctx, state, patterns, view) {
     ctx.restore();
   }
 
+  // Environmental storytelling props (bleached Leviathan ribcage, camp woodblock/signpost, broken jetty & skiff)
+  renderEnvironmentalStorytelling(ctx, state, view);
+
   // Wind-swaying ferns, moss pebbles & fallen autumn copper leaves
   const sway = Math.sin(state.elapsed * 2.4) * 3.2;
   for (const d of state.world.decor) {
@@ -450,5 +464,86 @@ export function renderTerrain(ctx, state, patterns, view) {
       ctx.fillStyle = d.biome === 'fen' ? '#8be0d4' : '#f2cf66';
       ctx.beginPath(); ctx.arc(d.x + sway * 0.35, d.y - 4, 2.5, 0, Math.PI * 2); ctx.fill();
     }
+  }
+}
+
+function renderEnvironmentalStorytelling(ctx, state, view) {
+  const inView = (x, y, pad = 90) => x >= view.left - pad && x <= view.right + pad && y >= view.top - pad && y <= view.bottom + pad;
+
+  // 1. Ancient Bleached Leviathan Ribcage half-sunk in Sunken Fen northern mire (boss foreshadowing!)
+  const rx = WORLD.campX - 245;
+  const ry = WORLD.campY + 224;
+  if (inView(rx, ry)) {
+    ctx.save(); ctx.translate(rx, ry);
+    ctx.fillStyle = 'rgba(12, 24, 26, 0.42)';
+    ctx.beginPath(); ctx.ellipse(2, 5, 42, 14, -0.1, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = 4.6; ctx.lineCap = 'round';
+    for (const [bx, h, bend] of [[-26, 26, -8], [-9, 32, -4], [9, 30, 3], [26, 23, 8]]) {
+      ctx.beginPath(); ctx.moveTo(bx, 6); ctx.quadraticCurveTo(bx + bend, -h * 0.55, bx + bend * 0.4, -h); ctx.stroke();
+    }
+    ctx.strokeStyle = '#ddd6c2'; ctx.lineWidth = 2.6;
+    for (const [bx, h, bend] of [[-26, 26, -8], [-9, 32, -4], [9, 30, 3], [26, 23, 8]]) {
+      ctx.beginPath(); ctx.moveTo(bx, 6); ctx.quadraticCurveTo(bx + bend, -h * 0.55, bx + bend * 0.4, -h); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // 2. Camp Chopping Block with Embedded Hatchet, Firewood Stack & Crooked Trail Signpost
+  const cx = WORLD.campX + 190;
+  const cy = WORLD.campY + 64;
+  if (inView(cx, cy)) {
+    ctx.save(); ctx.translate(cx, cy);
+    ctx.fillStyle = 'rgba(14, 12, 10, 0.34)';
+    ctx.beginPath(); ctx.ellipse(0, 6, 30, 11, 0, 0, Math.PI * 2); ctx.fill();
+    // Stacked split firewood logs
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.8;
+    for (const [lx, ly] of [[-22, 0], [-14, 2], [-18, -5]]) {
+      ctx.fillStyle = '#87542d'; ctx.beginPath(); ctx.roundRect(lx, ly, 16, 6.5, 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#d9b07e'; ctx.beginPath(); ctx.arc(lx + 15, ly + 3.2, 2.8, 0, Math.PI * 2); ctx.fill();
+    }
+    // Stump chopping block + embedded steel hatchet
+    ctx.fillStyle = '#694022'; ctx.beginPath(); ctx.roundRect(2, -7, 16, 14, 3); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#d6ac78'; ctx.beginPath(); ctx.ellipse(10, -7, 8, 3.6, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#b4c2cf'; ctx.beginPath(); ctx.moveTo(10, -8); ctx.lineTo(18, -16); ctx.lineTo(20, -10); ctx.lineTo(11, -6); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = '#8a562d'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(18, -13); ctx.lineTo(29, -21); ctx.stroke();
+    // Crooked carved wooden trail signpost pointing NE toward Beacon & Bridge
+    ctx.fillStyle = '#5c381e'; ctx.strokeStyle = INK; ctx.lineWidth = 1.8;
+    ctx.fillRect(-10, -28, 5, 24); ctx.strokeRect(-10, -28, 5, 24);
+    ctx.fillStyle = '#996a3f';
+    ctx.beginPath(); ctx.moveTo(-14, -24); ctx.lineTo(7, -28); ctx.lineTo(13, -23); ctx.lineTo(6, -18); ctx.lineTo(-14, -18); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+
+  // 3. Weathered Broken Riverside Jetty & Half-Sunken Wooden Skiff downstream + Dawn Landing Mooring Post
+  const jx = WORLD.bridgeX + 368;
+  const jy = sampleRiverCenterY(jx) + 52;
+  if (inView(jx, jy)) {
+    ctx.save(); ctx.translate(jx, jy); ctx.rotate(0.45);
+    ctx.fillStyle = 'rgba(10, 22, 30, 0.38)'; ctx.beginPath(); ctx.ellipse(0, 6, 42, 16, 0, 0, Math.PI * 2); ctx.fill();
+    // Broken jetty planks jutting into turquoise creek
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.9;
+    for (let i = 0; i < 4; i++) {
+      ctx.fillStyle = i % 2 === 0 ? '#784e2d' : '#633f23';
+      ctx.fillRect(-34 + i * 11, -18, 9, 28); ctx.strokeRect(-34 + i * 11, -18, 9, 28);
+    }
+    // Half-sunken mossy wooden rowboat skiff
+    ctx.fillStyle = '#5e3c22';
+    ctx.beginPath(); ctx.moveTo(14, -10); ctx.quadraticCurveTo(38, -2, 46, 12); ctx.quadraticCurveTo(22, 18, 4, 6); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#855a36';
+    ctx.beginPath(); ctx.moveTo(15, -5); ctx.quadraticCurveTo(32, 0, 38, 10); ctx.quadraticCurveTo(22, 13, 10, 5); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+
+  const mx = WORLD.bridgeX - 188;
+  const my = sampleRiverCenterY(mx) + 64;
+  if (inView(mx, my)) {
+    ctx.save(); ctx.translate(mx, my);
+    ctx.fillStyle = 'rgba(14, 12, 10, 0.34)'; ctx.beginPath(); ctx.ellipse(2, 5, 16, 7, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#cbb07c'; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.ellipse(7, 3, 9, 4.5, 0.2, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = '#5c3a1f'; ctx.strokeStyle = INK; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(-5, -16, 10, 22, 3); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#a87d4b'; ctx.beginPath(); ctx.ellipse(0, -16, 5, 2.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.restore();
   }
 }

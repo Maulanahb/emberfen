@@ -43,12 +43,16 @@ export function renderCreature(ctx, state, c) {
       // Cold glacier aura around armored coils
       ctx.fillStyle = cracked ? 'rgba(255, 164, 68, 0.20)' : 'rgba(120, 232, 255, 0.18)';
       ctx.beginPath(); ctx.arc(0, -6, sr + 8, 0, Math.PI * 2); ctx.fill();
-      // Beveled armored frost-plate ring
-      ctx.fillStyle = i % 2 === 0 ? '#1d526e' : '#2c7191';
-      ctx.strokeStyle = INK; ctx.lineWidth = 2.5;
+      // Beveled armored frost-plate ring + icy dorsal rim sheen
+      const sGrad = ctx.createRadialGradient(-4, -12, 3, 0, -6, sr);
+      sGrad.addColorStop(0, cracked ? '#4c7b91' : '#5bb2cf');
+      sGrad.addColorStop(0.55, i % 2 === 0 ? '#1d526e' : '#2c7191');
+      sGrad.addColorStop(1, '#123447');
+      ctx.fillStyle = sGrad;
+      ctx.strokeStyle = INK; ctx.lineWidth = 2.3;
       ctx.beginPath(); ctx.arc(0, -6, sr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = 'rgba(162, 240, 255, 0.28)';
-      ctx.beginPath(); ctx.ellipse(-3, -10, sr * 0.55, sr * 0.35, -0.3, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = cracked ? 'rgba(255, 198, 96, 0.72)' : 'rgba(196, 250, 255, 0.62)'; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.arc(0, -6, sr - 2.2, -2.2, -0.35); ctx.stroke();
       if (cracked) {
         ctx.strokeStyle = '#ffbe52'; ctx.lineWidth = 2.4;
         ctx.beginPath(); ctx.moveTo(-sr * 0.6, -8); ctx.lineTo(0, -3); ctx.lineTo(sr * 0.55, -10); ctx.stroke();

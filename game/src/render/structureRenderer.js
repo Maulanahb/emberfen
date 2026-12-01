@@ -146,28 +146,38 @@ export function renderStructure(ctx, state, s) {
     ctx.fillRect(43, -26, 9, 44); ctx.strokeRect(43, -26, 9, 44);
     ctx.fillStyle = '#523821';
     ctx.beginPath(); ctx.moveTo(-48, 2); ctx.lineTo(0, -34); ctx.lineTo(48, 2); ctx.closePath(); ctx.fill(); ctx.stroke();
-    // Split cedar shingle layered roof
-    ctx.fillStyle = '#a38050';
+    // Split cedar shingle layered roof with sunlit-to-shaded gouache gradient & under-eave AO
+    const roofGrad = ctx.createLinearGradient(-64, -10, 44, -56);
+    roofGrad.addColorStop(0, '#805c34'); roofGrad.addColorStop(0.55, '#a88250'); roofGrad.addColorStop(1, '#cfa467');
+    ctx.fillStyle = roofGrad;
     ctx.beginPath(); ctx.moveTo(-64, -10); ctx.lineTo(0, -60); ctx.lineTo(64, -10); ctx.lineTo(50, 2); ctx.lineTo(0, -36); ctx.lineTo(-50, 2); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.strokeStyle = '#573d22'; ctx.lineWidth = 1.6;
+    ctx.fillStyle = 'rgba(20, 14, 9, 0.26)';
+    ctx.beginPath(); ctx.moveTo(-50, 2); ctx.lineTo(0, -36); ctx.lineTo(50, 2); ctx.lineTo(44, 6); ctx.lineTo(0, -28); ctx.lineTo(-44, 6); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(66, 44, 24, 0.55)'; ctx.lineWidth = 1.5;
     for (let i = -3; i <= 3; i++) {
       ctx.beginPath(); ctx.moveTo(i * 13, -26 + Math.abs(i) * 4); ctx.lineTo(i * 17, -10 + Math.abs(i) * 2); ctx.stroke();
     }
     // Warm hanging porch lantern under shelter eave!
-    ctx.fillStyle = 'rgba(255, 198, 92, 0.35)'; ctx.beginPath(); ctx.arc(-44, -8, 12, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255, 198, 92, 0.42)'; ctx.beginPath(); ctx.arc(-44, -8, 15, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#ffe588'; ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.fillRect(-47, -13, 6, 9); ctx.strokeRect(-47, -13, 6, 9);
   } else if (s.type === 'palisade') {
     for (let i = -1.5; i <= 1.5; i += 1) {
       const sx = i * 12;
-      ctx.fillStyle = i % 2 === 0 ? '#8c5e38' : '#784e2c';
-      ctx.strokeStyle = INK; ctx.lineWidth = 2.2;
+      const pGrad = ctx.createLinearGradient(sx - 5, 0, sx + 5, 0);
+      pGrad.addColorStop(0, '#694224'); pGrad.addColorStop(0.55, '#916139'); pGrad.addColorStop(1, '#ad7847');
+      ctx.fillStyle = pGrad;
+      ctx.strokeStyle = INK; ctx.lineWidth = 2.0;
       ctx.beginPath();
       ctx.moveTo(sx - 5.5, 11); ctx.lineTo(sx - 5.5, -20); ctx.lineTo(sx, -33); ctx.lineTo(sx + 5.5, -20); ctx.lineTo(sx + 5.5, 11);
       ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#e0be8d';
+      ctx.fillStyle = '#e5c593';
       ctx.beginPath(); ctx.moveTo(sx - 3, -21); ctx.lineTo(sx, -31); ctx.lineTo(sx + 3, -21); ctx.closePath(); ctx.fill();
     }
-    ctx.fillStyle = '#59391f'; ctx.fillRect(-25, -8, 50, 7); ctx.strokeRect(-25, -8, 50, 7);
+    ctx.fillStyle = '#5c3a1f'; ctx.fillRect(-25, -8, 50, 7); ctx.strokeRect(-25, -8, 50, 7);
+    // Warm firelight bounce along southern face + hemp cross-lashings
+    ctx.fillStyle = 'rgba(255, 178, 76, 0.22)'; ctx.fillRect(-23, 2, 46, 8);
+    ctx.strokeStyle = '#c9ae77'; ctx.lineWidth = 1.6;
+    for (const lx of [-18, 18]) { ctx.beginPath(); ctx.moveTo(lx - 3, -9); ctx.lineTo(lx + 3, 0); ctx.moveTo(lx + 3, -9); ctx.lineTo(lx - 3, 0); ctx.stroke(); }
     if (s.hp < s.maxHp) {
       ctx.fillStyle = 'rgba(16, 12, 10, 0.85)'; ctx.fillRect(-22, 15, 44, 5);
       ctx.fillStyle = '#e08d4a'; ctx.fillRect(-21, 16, 42 * (s.hp / s.maxHp), 3);
@@ -211,9 +221,12 @@ export function renderStructure(ctx, state, s) {
       }
       ctx.restore();
     }
-    ctx.fillStyle = '#737268'; ctx.strokeStyle = INK; ctx.lineWidth = 2.5;
+    const stoneG = ctx.createLinearGradient(-34, -18, 34, 14);
+    stoneG.addColorStop(0, '#5e5d54'); stoneG.addColorStop(0.6, '#7a786d'); stoneG.addColorStop(1, '#949083');
+    ctx.fillStyle = stoneG; ctx.strokeStyle = INK; ctx.lineWidth = 2.3;
     ctx.beginPath(); ctx.moveTo(-36, 14); ctx.lineTo(-26, -18); ctx.lineTo(26, -18); ctx.lineTo(36, 14); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#6a4424';
+    ctx.fillStyle = 'rgba(88, 120, 68, 0.55)'; ctx.beginPath(); ctx.ellipse(-18, 6, 10, 4.5, 0.2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = s.stage >= 1 ? '#87572e' : '#6a4424';
     ctx.fillRect(-18, -18 - towerH, 8, towerH); ctx.strokeRect(-18, -18 - towerH, 8, towerH);
     ctx.fillRect(10, -18 - towerH, 8, towerH); ctx.strokeRect(10, -18 - towerH, 8, towerH);
     ctx.strokeStyle = '#57361c'; ctx.lineWidth = 4;

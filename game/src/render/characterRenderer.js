@@ -23,10 +23,12 @@ export function renderCampHound(ctx, state) {
   ctx.fillRect(-11, 0, 4.8, 9.5); ctx.strokeRect(-11, 0, 4.8, 9.5);
   ctx.fillRect(6, 0, 4.8, 9.5); ctx.strokeRect(6, 0, 4.8, 9.5);
 
-  // Shaggy charcoal & warm amber-gold sled-hound coat
-  ctx.fillStyle = '#52443b';
+  // Shaggy charcoal & warm amber-gold sled-hound coat with subtle firelight shoulder rim
+  const dogG = ctx.createLinearGradient(-14, -14, 14, 2);
+  dogG.addColorStop(0, '#3e332c'); dogG.addColorStop(0.65, '#5c4c42'); dogG.addColorStop(1, '#856c58');
+  ctx.fillStyle = dogG;
   ctx.beginPath(); ctx.ellipse(-1, -6 + bounce, 17, 9.5, -0.06, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#d99852';
+  ctx.fillStyle = '#e0a058';
   ctx.beginPath(); ctx.ellipse(4, -3 + bounce, 10, 5.6, 0, 0, Math.PI * 2); ctx.fill();
 
   // Crimson bandana collar + gleaming brass bell tag

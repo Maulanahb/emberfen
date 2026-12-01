@@ -165,7 +165,32 @@ export function renderLightingAndWeather(ctx, state, viewW, viewH) {
     }
   }
 
-  // 5. Weather layer: Fen Fog, Slanting Sleet / Snowflakes + Wet Splash Rings (strictly outside Shelter!)
+  // 5. Low drifting ground mist across Sunken Fen & shoreline on Dusk/Night + subtle cinematic phase vignette
+  if (state.phase === 'DUSK' || state.phase === 'NIGHT') {
+    ctx.save();
+    for (let i = 0; i < 4; i++) {
+      const mx = ((state.elapsed * (14 + i * 4) + i * 340) % (viewW + 460)) - 230;
+      const my = viewH - 72 - i * 18;
+      const mg = ctx.createRadialGradient(mx, my, 18, mx, my, 230);
+      mg.addColorStop(0, state.phase === 'NIGHT' ? 'rgba(116, 172, 196, 0.14)' : 'rgba(176, 196, 182, 0.13)');
+      mg.addColorStop(1, 'rgba(120, 168, 184, 0)');
+      ctx.fillStyle = mg; ctx.fillRect(mx - 230, my - 72, 460, 144);
+    }
+    ctx.restore();
+  }
+
+  // Subtle phase-adaptive storybook edge vignette (keeps center 100% vivid & HUD crisp!)
+  ctx.save();
+  const vig = ctx.createRadialGradient(viewW * 0.5, viewH * 0.48, viewW * 0.34, viewW * 0.5, viewH * 0.5, viewW * 0.72);
+  vig.addColorStop(0, 'rgba(0,0,0,0)');
+  vig.addColorStop(1, state.phase === 'DAWN' ? 'rgba(54, 30, 14, 0.18)'
+    : state.phase === 'DAY' ? 'rgba(24, 22, 16, 0.14)'
+      : state.phase === 'DUSK' ? 'rgba(26, 14, 28, 0.24)' : 'rgba(5, 10, 22, 0.28)');
+  ctx.fillStyle = vig;
+  ctx.fillRect(0, 0, viewW, viewH);
+  ctx.restore();
+
+  // 6. Weather layer: Fen Fog, Slanting Sleet / Snowflakes + Wet Splash Rings (strictly outside Shelter!)
   const wSpec = getWeatherSpec(state.weather.id);
   const intens = state.weather.intensity;
   if (wSpec.fogAlpha * intens > 0.02) {
