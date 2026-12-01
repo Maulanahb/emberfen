@@ -4,17 +4,18 @@ import { placeStructure } from '../survival/buildingSystem.js';
 import { computeLightNetwork } from '../survival/lightNetwork.js';
 import { triggerDilemmaById } from '../survival/dilemmaEngine.js';
 import { evaluateFeats } from '../survival/expeditionProgress.js';
+import { emitNoiseRipple } from '../survival/scentAndNoise.js';
 import { spawnCreature } from '../ai/creatureManager.js';
-import { syncLeviathanSegments } from '../ai/leviathanBossBrain.js';
 import { setWeatherImmediate } from '../world/weatherSystem.js';
 import { computePhaseInfo } from '../world/dayNightCycle.js';
-import { updateTideAndVents } from '../world/tideAndVents.js';
+import { sampleRiverCenterY, updateTideAndVents } from '../world/tideAndVents.js';
+import { ensureRescueShip } from '../world/rescueShip.js';
 import { spawnGroundDrop } from '../world/resourceNodes.js';
 import { spawnFirePool } from '../combat/projectileSystem.js';
 import { spawnParticles, spawnPopup, spawnSlashArc } from '../combat/hitFeedback.js';
 import { logChronicleEvent, recordTelemetrySample } from '../core/gameState.js';
 
-function populateCampBase(state, events, beaconStage = 1) {
+function populateCampBase(state, events, beaconStage = 1, weirX = WORLD.bridgeX - 115) {
   placeStructure(state, 'hearth', WORLD.campX, WORLD.campY, events, true, true);
   placeStructure(state, 'shelter', WORLD.campX - 50, WORLD.campY - 14, events, true, true);
   placeStructure(state, 'brazier', WORLD.campX + 185, WORLD.campY - 12, events, true, true);
@@ -24,6 +25,9 @@ function populateCampBase(state, events, beaconStage = 1) {
   placeStructure(state, 'palisade', WORLD.campX + 38, WORLD.campY - 128, events, true, true);
   placeStructure(state, 'dryingRack', WORLD.campX + 106, WORLD.campY + 52, events, true, true);
   placeStructure(state, 'snare', WORLD.campX + 132, WORLD.campY - 68, events, true, true);
+  const weir = placeStructure(state, 'tidalWeir', weirX, sampleRiverCenterY(weirX) + 8, events, true, true);
+  if (weir) weir.catchReady = true;
+
   const beacon = state.world.structures.find((s) => s.type === 'beacon');
   if (beacon) {
     beacon.stage = beaconStage;
@@ -42,9 +46,9 @@ function seedTelemetryCurve(state, days) {
     state.telemetry.samples.push({
       dayFloat: df,
       phase: isNight ? 'NIGHT' : 'DAY',
-      health: Math.round(95 - (i * 0.42) + Math.sin(df * 4.2) * 8 + (isNight ? -6 : 4)),
-      hunger: Math.round(84 - (cyc * 36) + (cyc < 0.2 ? 16 : 0)),
-      warmth: Math.round(isNight ? 48 + Math.sin(df * 9) * 14 : 85 - cyc * 14),
+      health: Math.round(96 - (i * 0.28) + Math.sin(df * 4.2) * 8 + (isNight ? -7 : 5)),
+      hunger: Math.round(85 - (cyc * 36) + (cyc < 0.2 ? 16 : 0)),
+      warmth: Math.round(isNight ? 46 + Math.sin(df * 8.5) * 14 : 86 - cyc * 14),
       fuel: Math.round(isNight ? 58 : 82),
       threats: isNight ? 4 : 1,
     });
@@ -64,9 +68,10 @@ export function applyShotScenario(state, shotName, events) {
   state.fx.particles = [];
   state.fx.popups = [];
   state.fx.slashes = [];
+  state.fx.ripples = [];
 
   if (shotName === 'dusk-camp') {
-    // COVER SHOT 1: Day 3 Golden-Amber Dusk Camp — Light-Line Tethers, Birch Logs, Baited Wolf, Warded Stalker & Relay Trade-Off!
+    // COVER SHOT 1: Painterly Dusk Camp — Flagstones, Light-Line Relays, Soot Early-Bark, Ash-Wolf, Mire Stalker & Relay Dilemma
     state.day = 3;
     state.dayProgress = 0.60;
     const info = computePhaseInfo(state.dayProgress);
@@ -74,12 +79,11 @@ export function applyShotScenario(state, shotName, events) {
     state.darkness = info.darkness;
     updateTideAndVents(state, 5);
     setWeatherImmediate(state, 'FEN_FOG', 'SLEET_SQUALL', 28);
-    populateCampBase(state, events, 1);
+    populateCampBase(state, events, 1, WORLD.bridgeX + 95);
 
     const tree = state.world.nodes.find((n) => (n.kind === 'birchTree' || n.kind === 'pineTree') && Math.hypot(n.x - WORLD.campX, n.y - WORLD.campY) < 250);
     if (tree) {
       tree.depleted = true;
-      tree.depletedDay = 3;
       spawnGroundDrop(state, 'wood', 3, tree.x + 28, tree.y + 18);
       spawnGroundDrop(state, 'resin', 1, tree.x - 18, tree.y + 24);
     }
@@ -96,11 +100,19 @@ export function applyShotScenario(state, shotName, events) {
     state.player.health = 86;
     state.player.hunger = 68;
     state.player.warmth = 78;
+    state.player.stamina = 84;
     state.player.nearHearth = true;
     state.player.sheltered = true;
     state.player.statusTag = 'SHELTER · MANTLE';
 
-    // Scented meat bait placed near east snare luring wolf
+    // Soot the Camp Hound barking directional early warning toward north wolf!
+    state.companion.x = WORLD.campX + 36;
+    state.companion.y = WORLD.campY - 62;
+    state.companion.facing = -1.65;
+    state.companion.hunger = 84;
+    emitNoiseRipple(state, state.companion.x, state.companion.y - 8, 56, 'rgba(255, 224, 128, 0.72)');
+    spawnPopup(state, state.companion.x + 12, state.companion.y - 36, 'SOOT: WOLF NORTH!', '#ffe58a', 1.04);
+
     state.world.baits.push({ id: 901, x: WORLD.campX + 95, y: WORLD.campY - 76, life: 18, maxLife: 18, scentRadius: 340 });
 
     const wolf = spawnCreature(state, 'ashWolf', WORLD.campX - 16, WORLD.campY - 196);
@@ -123,71 +135,86 @@ export function applyShotScenario(state, shotName, events) {
     state.camera.x = WORLD.campX - 18;
     state.camera.y = WORLD.campY - 24;
     state.camera.zoom = 1.04;
-    state.telemetry.stats = { gathered: 58, built: 9, crafted: 5, threatsDefeated: 6, snaresTriggered: 1, turfClashes: 1, dilemmasResolved: 2, nightsSurvived: 2 };
+    state.telemetry.stats = { gathered: 58, built: 10, crafted: 5, threatsDefeated: 6, snaresTriggered: 1, turfClashes: 1, weirCatches: 1, dilemmasResolved: 2, nightsSurvived: 2 };
     evaluateFeats(state);
     return;
   }
 
   if (shotName === 'day-river-forage') {
-    // SHOT 2: Lush Golden-Hour Midday at Low-Tide Shatter Creek Bridge — Sulfur Shoals, Recurve Bow & Boar-vs-Wolf TURF CLASH!
+    // SHOT 2: Clean Split — Left 56% Low-Tide Shatter Creek Bridge, Fish-Weir, Recurve Bow & Boar-vs-Wolf TURF CLASH; Right 42% 16-Recipe Craft Drawer!
     state.day = 2;
     state.dayProgress = 0.31;
     state.phase = 'DAY';
     state.darkness = 0.0;
     updateTideAndVents(state, 5);
     setWeatherImmediate(state, 'CLEAR', 'FEN_FOG', 44);
-    populateCampBase(state, events, 0);
+    populateCampBase(state, events, 1, WORLD.bridgeX - 118);
 
     const bx = WORLD.bridgeX;
-    const by = 810;
+    const by = sampleRiverCenterY(bx);
     setHotbarLoadout(state, [
-      ['recurveBow', 1], ['hatchet', 1], ['wood', 6], ['sulfur', 3],
-      ['flint', 7], ['bogIron', 4], ['berries', 5], ['rawMeat', 2],
+      ['recurveBow', 1], ['hatchet', 1], ['wood', 11], ['sulfur', 3],
+      ['flint', 7], ['bogIron', 5], ['reeds', 5], ['rawMeat', 2],
     ]);
-    state.player.activeSlot = 0; // Recurve Bow aimed across bridge!
-    state.player.x = bx - 102;
-    state.player.y = by - 28;
-    state.player.facing = 0.16;
+    addItem(state, 'resin', 4);
+    addItem(state, 'salt', 3);
+    addItem(state, 'berries', 4);
+    addItem(state, 'silverMoss', 3);
+
+    state.player.activeSlot = 0;
+    state.player.hasFurMantle = false;
+    state.player.nearHearth = true;
+    state.player.x = bx - 122;
+    state.player.y = by + 48;
+    state.player.facing = -0.22;
     state.player.health = 92;
     state.player.hunger = 74;
     state.player.warmth = 88;
+    state.player.stamina = 76;
     state.player.statusTag = 'SHATTER QUARRY';
 
-    // Active bow arrow mid-flight + Low-Tide sulfur drop
-    state.world.projectiles.push({ id: 950, kind: 'arrow', x: bx + 26, y: by - 6, vx: 560, vy: 80, angle: 0.14, damage: 28, life: 0.5 });
-    spawnGroundDrop(state, 'sulfur', 2, bx - 72, by + 68);
-    spawnGroundDrop(state, 'bogIron', 2, bx + 48, by + 64);
-    spawnPopup(state, bx - 72, by + 34, '+2 TIDAL SULFUR', '#ffe866', 1.12);
+    state.companion.x = bx - 182;
+    state.companion.y = by + 56;
+    state.companion.facing = -0.15;
 
-    // Baited Ash-Wolf & Charging Briar Boar clashing right across Shatter Creek bridge!
-    state.world.baits.push({ id: 902, x: bx + 84, y: by + 18, life: 16, maxLife: 16, scentRadius: 340 });
-    const wolf = spawnCreature(state, 'ashWolf', bx + 78, by - 4);
+    state.world.projectiles.push({ id: 950, kind: 'arrow', x: bx + 8, y: by + 12, vx: 560, vy: -115, angle: -0.20, damage: 28, life: 0.5 });
+    spawnGroundDrop(state, 'sulfur', 2, bx - 54, by + 98);
+    spawnPopup(state, bx - 54, by + 64, '+2 TIDAL SULFUR', '#ffe866', 1.08);
+
+    state.world.baits.push({ id: 902, x: bx + 88, y: by + 26, life: 16, maxLife: 16, scentRadius: 340 });
+    const wolf = spawnCreature(state, 'ashWolf', bx + 86, by - 12);
     wolf.hp = 26;
     wolf.hurtFlash = 0;
     wolf.facing = 0.25;
 
-    const boar = spawnCreature(state, 'briarBoar', bx + 175, by + 18);
+    const boar = spawnCreature(state, 'briarBoar', bx + 194, by + 20);
     boar.state = 'TELEGRAPH_CHARGE';
     boar.stateTimer = 0.52;
     boar.telegraphAngle = Math.PI - 0.18;
     boar.facing = Math.PI - 0.18;
 
-    spawnParticles(state, wolf.x + 12, wolf.y - 6, '#ff9c59', 14, 150);
-    spawnPopup(state, wolf.x + 16, wolf.y - 44, 'TURF CLASH! -28', '#ffd866', 1.18);
+    spawnSlashArc(state, wolf.x + 18, wolf.y + 2, Math.PI, 44, '#ffd978');
+    spawnParticles(state, wolf.x + 18, wolf.y - 4, '#ffab52', 16, 150);
+    spawnPopup(state, wolf.x + 14, wolf.y - 46, 'TURF CLASH! -28', '#ffd866', 1.15);
 
-    state.camera.x = bx + 92;
-    state.camera.y = by - 22;
-    state.camera.zoom = 1.03;
+    state.ui.craftOpen = true;
+    state.ui.chronicleOpen = false;
+    // Offset camera east so Weir + Maren + Bridge + Turf Clash frame cleanly in open left 56% with zero clipped beacon!
+    state.camera.x = bx + 345;
+    state.camera.y = by + 4;
+    state.camera.zoom = 0.98;
     return;
   }
 
   if (shotName === 'night-leviathan-siege') {
-    // SHOT 3: Night 5 LEVIATHAN TIDE — Flooded Night Siege, Boss HP Bar, Ember Flask Fire-Pool, Snared Boar & Coiled Frost Leviathan!
+    // SHOT 3: NIGHT 5 GLACIER WHITEOUT & LEVIATHAN FLOOD-TIDE — Snow Outer Valley, Thermal-Melted Light-Line Sanctuary, Aurora, 8-Segment Boss!
     state.day = 5;
     state.dayProgress = 0.84;
     state.phase = 'NIGHT';
-    state.darkness = 0.86;
+    state.darkness = 0.84;
+    state.world.snowCover = 0.95;
     updateTideAndVents(state, 5);
+    state.world.snowCover = 0.95;
     setWeatherImmediate(state, 'SLEET_SQUALL', 'ASH_GALE', 36);
     populateCampBase(state, events, 2);
 
@@ -199,109 +226,126 @@ export function applyShotScenario(state, shotName, events) {
     state.player.hasFurMantle = true;
     state.player.x = WORLD.campX + 46;
     state.player.y = WORLD.campY - 12;
-    state.player.facing = -0.32;
+    state.player.facing = -0.22;
     state.player.attackTimer = 0.12;
     state.player.health = 74;
     state.player.hunger = 58;
     state.player.warmth = 66;
+    state.player.stamina = 62;
     state.player.nearHearth = true;
     state.player.sheltered = true;
     state.player.statusTag = 'SHELTER · MANTLE';
 
-    // Original Apex Boss: Rime-Carapace Leviathan coiling from Shatter Creek to freeze eastern Pitch Brazier!
-    const boss = spawnCreature(state, 'frostLeviathan', WORLD.campX + 296, WORLD.campY - 12);
+    // Coiled 8-segment Rime-Carapace Leviathan emerging from frozen Flood-Tide creek (clear arena around boss!)
+    const boss = spawnCreature(state, 'frostLeviathan', WORLD.campX + 278, WORLD.campY - 12);
+    state.world.nodes = state.world.nodes.filter((n) => Math.hypot(n.x - boss.x, n.y - boss.y) > 105 && Math.hypot(n.x - (WORLD.campX + 232), n.y - (WORLD.campY + 18)) > 88);
     boss.hp = 192;
     boss.hurtFlash = 0;
     boss.carapaceCrackedSec = 6.0;
     boss.facing = 2.86;
     boss.telegraphAngle = 2.86;
     boss.state = 'TELEGRAPH_FROST_CONE';
-    boss.segments = Array.from({ length: 6 }, (_, i) => ({
-      x: boss.x + i * 24,
-      y: boss.y - Math.sin(i * 0.72) * 26 - i * 4,
+    boss.segments = Array.from({ length: 8 }, (_, i) => ({
+      x: boss.x + i * 22,
+      y: boss.y - Math.sin(i * 0.65) * 28 - i * 4,
     }));
 
-    // Crackling Ember Flask fire-pool scorching under the Leviathan's mid-coils!
-    spawnFirePool(state, WORLD.campX + 242, WORLD.campY + 12, 8.5);
-    spawnPopup(state, boss.x + 26, boss.y - 52, 'CARAPACE CRACKED!', '#ffbe59', 1.16);
+    spawnFirePool(state, WORLD.campX + 236, WORLD.campY + 12, 8.5);
+    spawnPopup(state, boss.x + 34, boss.y - 56, 'CARAPACE CRACKED!', '#ffbe59', 1.16);
 
-    // Briar Boar snapped inside Iron Snare Trap on open southwest clearing flank (unobstructed from Leviathan & trees)
-    placeStructure(state, 'snare', WORLD.campX - 108, WORLD.campY + 96, events, true, true);
-    const boar = spawnCreature(state, 'briarBoar', WORLD.campX - 108, WORLD.campY + 96);
+    // Snared Briar Boar on open southwest flank + Soot the Hound harrying it!
+    placeStructure(state, 'snare', WORLD.campX - 112, WORLD.campY + 98, events, true, true);
+    const boar = spawnCreature(state, 'briarBoar', WORLD.campX - 112, WORLD.campY + 98);
     boar.snareTimer = 4.6;
     boar.state = 'STUNNED';
     boar.hp = 48;
     boar.facing = 0.25;
     spawnPopup(state, boar.x, boar.y - 44, 'SNARED! CRIT 38!', '#ffe066', 1.14);
 
-    // Mire Stalker halted at western Brazier light rim
+    state.companion.x = WORLD.campX - 52;
+    state.companion.y = WORLD.campY + 92;
+    state.companion.facing = Math.PI;
+    state.companion.hunger = 76;
+
     const st1 = spawnCreature(state, 'mireStalker', WORLD.campX - 355, WORLD.campY + 86);
     st1.state = 'LIGHT_EDGE_PACE';
     spawnPopup(state, st1.x, st1.y - 78, 'LIGHT WARDED!', '#84f6ff', 1.08);
 
-    spawnSlashArc(state, state.player.x, state.player.y - 6, -0.35, 98, '#84f6ff');
+    spawnSlashArc(state, state.player.x, state.player.y - 6, -0.25, 98, '#84f6ff');
     state.camera.x = WORLD.campX + 58;
-    state.camera.y = WORLD.campY - 34;
-    state.camera.zoom = 1.0;
+    state.camera.y = WORLD.campY - 30;
+    state.camera.zoom = 0.99;
     return;
   }
 
-  if (shotName === 'craft-chronicle') {
-    // SHOT 4: Day 6 Golden Dawn Camp + All 15 Threat-Counter Recipes + Multi-Day Chronicle (HARSH · RANK S)
-    state.day = 6;
+  if (shotName === 'dawn-rescue-chronicle') {
+    // SHOT 4: DAY 7 DAWN RESCUE CLIMAX — Beacon 3/3 Golden Rays + Rescue Longship Dawnbreaker on Shatter Creek + Victory Chronicle (HARSH · RANK S)!
+    state.day = 7;
     state.dayProgress = 0.08;
     state.phase = 'DAWN';
-    state.darkness = 0.10;
+    state.darkness = 0.06;
     state.difficulty = 'harsh';
+    state.mode = 'victory';
     updateTideAndVents(state, 5);
-    setWeatherImmediate(state, 'CLEAR', 'FEN_FOG', 58);
-    populateCampBase(state, events, 2);
+    state.world.snowCover = 0.24;
+    setWeatherImmediate(state, 'CLEAR', 'CLEAR', 99);
+    populateCampBase(state, events, 3, WORLD.bridgeX + 280);
+
+    const ship = ensureRescueShip(state, 0.72);
+    ship.x = WORLD.bridgeX - 125;
+    ship.y = sampleRiverCenterY(ship.x);
+    ship.angle = -2.52;
+    // Ensure wide unobstructed river view around Rescue Longship Dawnbreaker
+    state.world.nodes = state.world.nodes.filter((n) => Math.hypot(n.x - ship.x, n.y - ship.y) > 125);
 
     setHotbarLoadout(state, [
-      ['recurveBow', 1], ['lantern', 1], ['emberFlask', 2], ['wood', 11],
+      ['recurveBow', 1], ['lantern', 1], ['emberFlask', 2], ['wood', 12],
       ['flint', 6], ['sulfur', 3], ['bogIron', 5], ['salt', 3],
     ]);
-    addItem(state, 'reeds', 5);
-    addItem(state, 'resin', 4);
-    addItem(state, 'rawMeat', 2);
-    addItem(state, 'berries', 4);
-    addItem(state, 'silverMoss', 3);
-
     state.player.activeSlot = 0;
     state.player.hasFurMantle = true;
-    state.player.x = WORLD.campX - 58;
-    state.player.y = WORLD.campY + 26;
-    state.player.facing = -0.30;
-    state.player.health = 88;
-    state.player.hunger = 79;
-    state.player.warmth = 91;
+    state.player.x = WORLD.beaconX - 104;
+    state.player.y = WORLD.beaconY + 52;
+    state.player.facing = -0.35;
+    state.player.health = 91;
+    state.player.hunger = 82;
+    state.player.warmth = 94;
+    state.player.stamina = 96;
     state.player.nearHearth = true;
     state.player.sheltered = true;
-    state.player.statusTag = 'SHELTER · MANTLE';
+    state.player.statusTag = 'DAWN WATCH KEPT';
+
+    state.companion.x = WORLD.beaconX - 10;
+    state.companion.y = WORLD.beaconY + 62;
+    state.companion.facing = -0.45;
+    state.companion.loyalty = 100;
 
     state.telemetry.stats = {
-      gathered: 134,
-      built: 11,
-      crafted: 9,
-      threatsDefeated: 14,
-      snaresTriggered: 3,
-      turfClashes: 2,
-      bossesSlain: 1,
-      dilemmasResolved: 5,
-      nightsSurvived: 5,
+      gathered: 168,
+      built: 14,
+      crafted: 11,
+      threatsDefeated: 19,
+      snaresTriggered: 4,
+      turfClashes: 3,
+      weirCatches: 4,
+      shrinesSalvaged: 2,
+      bossesSlain: 2,
+      dilemmasResolved: 6,
+      nightsSurvived: 6,
     };
-    seedTelemetryCurve(state, 5.1);
+    seedTelemetryCurve(state, 6.2);
     recordTelemetrySample(state);
-    logChronicleEvent(state, '⛺', 'Linked Pitch Brazier Light-Line Relays');
-    logChronicleEvent(state, '🐺', 'Baited Ash-Wolf into Boar Turf Clash');
-    logChronicleEvent(state, '❄', 'Cracked & Slew Rime-Carapace Leviathan');
-    logChronicleEvent(state, '🔥', 'Beacon Ward 2/3 Forged — 1 Ward to Rescue');
+    logChronicleEvent(state, '🐟', 'Built Tidal Fish-Weir (+4 Dawn Catches)');
+    logChronicleEvent(state, '🐺', 'Baited Wolf Packs into Boar Turf Clashes');
+    logChronicleEvent(state, '❄', 'Cracked & Slew High-Tide River Leviathan');
+    logChronicleEvent(state, '🔥', 'Beacon 3/3 Lit — Rescue Longship Arrived');
     evaluateFeats(state);
 
-    state.ui.craftOpen = true;
+    state.ui.craftOpen = false;
     state.ui.chronicleOpen = true;
-    state.camera.x = WORLD.campX + 412;
-    state.camera.y = WORLD.campY - 42;
-    state.camera.zoom = 1.0;
+    // Frame Watchtower Beacon 3/3 + Rescue Longship Dawnbreaker cleanly in the open left 56%!
+    state.camera.x = WORLD.beaconX + 355;
+    state.camera.y = WORLD.beaconY - 12;
+    state.camera.zoom = 0.96;
   }
 }

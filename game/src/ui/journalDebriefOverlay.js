@@ -21,65 +21,58 @@ function drawTelemetryChart(ctx, samples, x, y, w, h) {
     const nStart = toX(d + 0.68);
     const nEnd = toX(Math.min(maxDay, d + 1.0));
     if (nEnd > nStart) {
-      ctx.fillStyle = 'rgba(32, 56, 88, 0.42)';
+      ctx.fillStyle = 'rgba(32, 56, 88, 0.44)';
       ctx.fillRect(nStart, y + 22, nEnd - nStart, h - 38);
     }
-    ctx.fillStyle = 'rgba(220, 198, 160, 0.62)'; ctx.font = '700 9.5px Consolas, monospace'; ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(220, 198, 160, 0.66)'; ctx.font = '700 9.5px Consolas, monospace'; ctx.textAlign = 'left';
     ctx.fillText(`D${d + 1}`, toX(d) + 2, y + h - 6);
   }
 
-  const series = [
-    { key: 'health', color: '#e65549' },
-    { key: 'hunger', color: '#e8a845' },
-    { key: 'warmth', color: '#72cef0' },
-  ];
-  for (const s of series) {
+  for (const s of [{ key: 'health', color: '#e65549' }, { key: 'hunger', color: '#e8a845' }, { key: 'warmth', color: '#72cef0' }]) {
     ctx.strokeStyle = s.color; ctx.lineWidth = 2.3;
     ctx.beginPath();
     samples.forEach((pt, idx) => {
       const px = toX(pt.dayFloat);
       const py = toY(pt[s.key]);
-      if (idx === 0) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
+      if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
     });
     ctx.stroke();
   }
 
   ctx.font = '800 10px Segoe UI, sans-serif'; ctx.textAlign = 'left';
-  ctx.fillStyle = '#c4ae88'; ctx.fillText('VITALS CURVE', x + 10, y + 15);
-  ctx.fillStyle = '#e65549'; ctx.fillText('■ HP', x + w - 160, y + 15);
-  ctx.fillStyle = '#e8a845'; ctx.fillText('■ HUNGER', x + w - 122, y + 15);
-  ctx.fillStyle = '#72cef0'; ctx.fillText('■ WARMTH', x + w - 58, y + 15);
+  ctx.fillStyle = '#c4ae88'; ctx.fillText('7-DAY VITALS CURVE', x + 10, y + 15);
+  ctx.fillStyle = '#e65549'; ctx.fillText('■ HP', x + w - 166, y + 15);
+  ctx.fillStyle = '#e8a845'; ctx.fillText('■ HUNGER', x + w - 126, y + 15);
+  ctx.fillStyle = '#72cef0'; ctx.fillText('■ WARMTH', x + w - 60, y + 15);
 }
 
 export function renderChronicleAndOverlays(ctx, state, viewW, viewH) {
   if (state.mode === 'title') {
-    const w = 510;
-    const h = 288;
+    const w = 590;
+    const h = 294;
     const x = Math.round((viewW - w) * 0.5);
     const y = Math.round((viewH - h) * 0.5 - 12);
-    drawWoodcutPanel(ctx, x, y, w, h, 12, 'rgba(24, 18, 14, 0.93)', '#d6a44e');
+    drawWoodcutPanel(ctx, x, y, w, h, 12, 'rgba(22, 16, 12, 0.93)', '#d6a44e');
 
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#f5d78e'; ctx.font = '800 34px Georgia, serif';
+    ctx.fillStyle = '#f7da92'; ctx.font = '800 35px Georgia, serif';
     ctx.fillText('EMBERFEN', viewW * 0.5, y + 52);
 
-    ctx.fillStyle = '#d9c39e'; ctx.font = '700 13.5px Georgia, serif';
-    ctx.fillText('TIDAL BASIN & LIGHT-LINE SURVIVAL', viewW * 0.5, y + 74);
+    ctx.fillStyle = '#d9c39e'; ctx.font = '700 13px Georgia, serif';
+    ctx.fillText('TIDAL BASIN, THERMAL SNOW-MELT & LIGHT-LINE SURVIVAL', viewW * 0.5, y + 74);
 
     ctx.fillStyle = '#ebd9b7'; ctx.font = '600 12px Segoe UI, sans-serif';
-    ctx.fillText('Forage Low-Tide shoals · Chain Hearth-to-Brazier relays · Bait Wolf vs Boar clashes', viewW * 0.5, y + 106);
-    ctx.fillText('Break the High-Tide Leviathan & light 3 Signal Beacon Wards to win.', viewW * 0.5, y + 125);
+    ctx.fillText('Build Tidal Fish-Weirs · Chain Snow-Melting Braziers · Share food with Soot the Hound', viewW * 0.5, y + 106);
+    ctx.fillText('Bait Wolf vs Boar clashes, break the River Leviathan & summon Rescue Longship Dawnbreaker.', viewW * 0.5, y + 125);
 
-    ctx.fillStyle = '#b8a586'; ctx.font = '600 11px Consolas, monospace';
-    ctx.fillText('WASD Move · Mouse Aim/Chop/Bow · [Q] Ember Flask · [G] Toss Bait · [T] Relays', viewW * 0.5, y + 154);
-    ctx.fillText('1-8 Hotbar · [C] Craft 15 Recipes · [F] Stoke Hearth · [J] Chronicle', viewW * 0.5, y + 172);
+    ctx.fillStyle = '#b8a586'; ctx.font = '600 10.6px Consolas, monospace';
+    ctx.fillText('WASD Move · LMB Chop/Bow · [E] Gather/Weir/Feed · [Q] Flask · [G] Bait · [T] Relays', viewW * 0.5, y + 154);
+    ctx.fillText('1-8 Hotbar · [C] Craft 16 Recipes · [F] Stoke Hearth · [O] Overcharge · [J] Chronicle', viewW * 0.5, y + 172);
 
-    // 3 Difficulty Mode Selectors (Warden / Harsh / Endless)
     const modes = ['warden', 'harsh', 'endless'];
     modes.forEach((m, idx) => {
-      const mx = x + 68 + idx * 128;
-      const my = y + 190;
+      const mx = x + 107 + idx * 128;
+      const my = y + 192;
       const selected = state.difficulty === m;
       ctx.fillStyle = selected ? '#a8702e' : '#291f17';
       ctx.strokeStyle = selected ? '#ffe08a' : '#6b4f33';
@@ -92,7 +85,7 @@ export function renderChronicleAndOverlays(ctx, state, viewW, viewH) {
     });
 
     const bx = Math.round(viewW * 0.5 - 114);
-    const by = y + 234;
+    const by = y + 236;
     ctx.fillStyle = '#b86f2c'; ctx.strokeStyle = '#ffe08a'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.roundRect(bx, by, 228, 36, 7); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#fff8e3'; ctx.font = '800 14px Segoe UI, sans-serif';
@@ -104,53 +97,60 @@ export function renderChronicleAndOverlays(ctx, state, viewW, viewH) {
   const isEnd = state.mode === 'victory' || state.mode === 'gameover';
   if (!state.ui.chronicleOpen && !isEnd) return;
 
-  const w = isEnd ? 520 : 344;
-  const h = isEnd ? 464 : Math.min(538, viewH - 178);
-  const x = isEnd ? Math.round((viewW - w) * 0.5) : viewW - w - 16;
-  const y = isEnd ? Math.round((viewH - h) * 0.5 - 12) : 86;
+  // On Victory, dock Chronicle cleanly on the RIGHT so Beacon 3/3 + Rescue Longship shine unobstructed on the left!
+  const isVictoryDock = state.mode === 'victory';
+  const w = isVictoryDock ? 506 : isEnd ? 520 : 344;
+  const h = isVictoryDock ? 542 : isEnd ? 464 : Math.min(538, viewH - 178);
+  const x = isVictoryDock ? viewW - w - 16 : isEnd ? Math.round((viewW - w) * 0.5) : viewW - w - 16;
+  const y = isVictoryDock ? 84 : isEnd ? Math.round((viewH - h) * 0.5 - 12) : 86;
 
-  drawWoodcutPanel(ctx, x, y, w, h, 10, 'rgba(24, 18, 14, 0.95)', isEnd ? '#f2b857' : '#cfa052');
+  drawWoodcutPanel(ctx, x, y, w, h, 10, 'rgba(22, 16, 12, 0.94)', isEnd ? '#f5c25b' : '#cfa052');
 
   const { score, grade } = computeSurvivalRank(state);
   const diffLabel = getDifficultySpec(state.difficulty).label;
   ctx.textAlign = 'left';
-  ctx.fillStyle = state.mode === 'victory' ? '#ffe078' : state.mode === 'gameover' ? '#ff7c70' : '#f5d68e';
-  ctx.font = '800 14.5px Georgia, serif';
-  const heading = state.mode === 'victory' ? 'SIGNAL LIT · RESCUE ARRIVING'
-    : state.mode === 'gameover' ? 'EXPEDITION LOST'
-      : 'CHRONICLE';
-  ctx.fillText(heading, x + 16, y + 26);
+  ctx.fillStyle = state.mode === 'victory' ? '#ffe582' : state.mode === 'gameover' ? '#ff7c70' : '#f5d68e';
+  ctx.font = '800 16px Georgia, serif';
+  const heading = state.mode === 'victory' ? 'RESCUED AT DAWN'
+    : state.mode === 'gameover' ? 'EXPEDITION LOST' : 'CHRONICLE';
+  ctx.fillText(heading, x + 16, y + 28);
 
-  ctx.textAlign = 'right'; ctx.fillStyle = '#ffe285'; ctx.font = '800 12px Consolas, monospace';
-  ctx.fillText(`${diffLabel} · RANK ${grade} · ${score}`, x + w - 16, y + 26);
+  ctx.textAlign = 'right'; ctx.fillStyle = '#ffe285'; ctx.font = '800 12.5px Consolas, monospace';
+  ctx.fillText(`${diffLabel} · RANK ${grade} · ${score}`, x + w - 16, y + 28);
 
-  if (isEnd && state.telemetry.causeOfDeath) {
+  let topOff = 44;
+  if (state.mode === 'victory') {
+    ctx.textAlign = 'left'; ctx.fillStyle = '#b4edd8'; ctx.font = '700 11.5px Segoe UI, sans-serif';
+    ctx.fillText('Longship Dawnbreaker sighted Signal Beacon 3/3 — Maren & Soot saved!', x + 16, y + 46);
+    topOff = 56;
+  } else if (isEnd && state.telemetry.causeOfDeath) {
     ctx.textAlign = 'left'; ctx.fillStyle = '#f2b8aa'; ctx.font = '700 12px Segoe UI, sans-serif';
     ctx.fillText(state.telemetry.causeOfDeath, x + 16, y + 46);
+    topOff = 56;
   }
 
-  drawTelemetryChart(ctx, state.telemetry.samples, x + 14, y + 50, w - 28, 142);
+  drawTelemetryChart(ctx, state.telemetry.samples, x + 14, y + topOff, w - 28, 138);
 
   const st = state.telemetry.stats;
-  const statY = y + 210;
+  const statY = y + topOff + 156;
   ctx.textAlign = 'left'; ctx.fillStyle = '#f0dec0'; ctx.font = '700 11px Consolas, monospace';
   ctx.fillText(`GATHER ${st.gathered} · BUILT ${st.built} · CRAFT ${st.crafted} · FOES ${st.threatsDefeated}`, x + 16, statY);
-  ctx.fillText(`SNARED ${st.snaresTriggered} · CLASH ${st.turfClashes ?? 0} · BOSS ${st.bossesSlain ?? 0} · CHOICES ${st.dilemmasResolved}`, x + 16, statY + 18);
+  ctx.fillText(`WEIR ${st.weirCatches ?? 0} · SNARED ${st.snaresTriggered} · CLASH ${st.turfClashes ?? 0} · BOSS ${st.bossesSlain ?? 0}`, x + 16, statY + 18);
 
   ctx.fillStyle = '#f5d27e'; ctx.font = '800 12px Georgia, serif';
-  ctx.fillText(`EXPEDITION FEATS (${state.telemetry.feats.length}/10)`, x + 16, statY + 46);
+  ctx.fillText(`EXPEDITION FEATS (${state.telemetry.feats.length}/12)`, x + 16, statY + 44);
 
   const feats = state.telemetry.feats.slice(-6);
-  let fy = statY + 64;
+  let fy = statY + 62;
   for (const f of feats) {
     ctx.fillStyle = '#9fe8a4'; ctx.font = '700 11px Segoe UI, sans-serif';
     ctx.fillText(`★ ${f.name}`, x + 16, fy);
     ctx.fillStyle = '#c4b496'; ctx.font = '600 10.5px Segoe UI, sans-serif';
-    ctx.fillText(f.desc, x + 124, fy);
+    ctx.fillText(f.desc, x + 132, fy);
     fy += 18;
   }
 
-  const logY = Math.max(fy + 10, statY + 178);
+  const logY = Math.max(fy + 10, statY + 174);
   ctx.fillStyle = '#f5d27e'; ctx.font = '800 12px Georgia, serif';
   ctx.fillText('SURVIVAL DECISIONS & LOG', x + 16, logY);
 
@@ -163,12 +163,12 @@ export function renderChronicleAndOverlays(ctx, state, viewW, viewH) {
   }
 
   if (isEnd) {
-    const rbx = x + Math.round((w - 196) * 0.5);
-    const rby = y + h - 46;
+    const rbx = x + Math.round((w - 210) * 0.5);
+    const rby = y + h - 44;
     ctx.fillStyle = '#b86f2c'; ctx.strokeStyle = '#ffe08a'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.roundRect(rbx, rby, 196, 32, 6); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.roundRect(rbx, rby, 210, 32, 6); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#fff8e3'; ctx.font = '800 13px Segoe UI, sans-serif'; ctx.textAlign = 'center';
     ctx.fillText('NEW EXPEDITION [R]', x + w * 0.5, rby + 21);
-    state.ui.clickableRects.push({ x: rbx, y: rby, w: 196, h: 32, action: 'restart' });
+    state.ui.clickableRects.push({ x: rbx, y: rby, w: 210, h: 32, action: 'restart' });
   }
 }

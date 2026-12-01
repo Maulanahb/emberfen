@@ -2,6 +2,7 @@ import { getRecipeById } from '../config/recipes.js';
 import { logChronicleEvent } from '../core/gameState.js';
 import { addItem, consumeIngredients, hasIngredients } from './inventorySystem.js';
 import { computeLightNetwork } from './lightNetwork.js';
+import { ensureRescueShip } from '../world/rescueShip.js';
 import { spawnParticles, spawnPopup } from '../combat/hitFeedback.js';
 
 export function canCraftRecipe(state, recipeId) {
@@ -62,9 +63,12 @@ export function craftOrBeginBuild(state, recipeId, events) {
       spawnPopup(state, beacon.x, beacon.y - 46, `BEACON WARD ${beacon.stage}/3!`, '#ffe27a');
       logChronicleEvent(state, '🔥', `Beacon Ward ${beacon.stage}/3 Forged`);
       events.emit('beaconLit', { stage: beacon.stage });
-      if (beacon.stage >= 3 && state.difficulty !== 'endless') {
-        state.mode = 'victory';
-        events.emit('victory', { reason: 'Watchtower Signal Beacon Ignited!' });
+      if (beacon.stage >= 3) {
+        ensureRescueShip(state, 0.25);
+        if (state.difficulty !== 'endless') {
+          state.mode = 'victory';
+          events.emit('victory', { reason: 'Watchtower Beacon 3/3 Lit — Dawnbreaker Arriving!' });
+        }
       }
     }
     return true;

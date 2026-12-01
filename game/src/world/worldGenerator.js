@@ -2,6 +2,7 @@ import { WORLD } from '../config/constants.js';
 import { sampleBiome } from '../config/biomes.js';
 import { createResourceNode } from './resourceNodes.js';
 import { createThermalVents, isOnTimberBridge, sampleRiverCenterY } from './tideAndVents.js';
+import { createWaystoneShrines } from './tidalWeirAndShrines.js';
 
 function isTooClose(list, x, y, minDist) {
   for (const item of list) {
@@ -18,6 +19,8 @@ export function generateWorld(state) {
   state.world.pools = [];
   state.world.decor = [];
   state.world.vents = createThermalVents();
+  state.world.shrines = createWaystoneShrines();
+  state.world.rescueShip = null;
   state.world.beaconStage = 0;
 
   // Watchtower Beacon Foundation NE of camp
@@ -59,20 +62,20 @@ export function generateWorld(state) {
   const starterNodes = [
     ['birchTree', WORLD.campX - 185, WORLD.campY - 115],
     ['pineTree', WORLD.campX - 220, WORLD.campY + 75],
-    ['birchTree', WORLD.campX + 205, WORLD.campY + 125],
+    ['birchTree', WORLD.campX + 185, WORLD.campY + 185],
     ['resinStump', WORLD.campX - 135, WORLD.campY + 150],
     ['flintVein', WORLD.campX + 215, WORLD.campY - 95],
     ['berryBramble', WORLD.campX - 95, WORLD.campY - 165],
     ['berryBramble', WORLD.campX + 135, WORLD.campY + 185],
     ['reedPatch', WORLD.campX + 40, WORLD.campY + 215],
     ['silverMoss', WORLD.campX - 65, WORLD.campY + 235],
-    // Scenic birch & pine frame near Timber Footbridge across Shatter Creek
-    ['birchTree', WORLD.bridgeX - 145, bridgeY - 110],
-    ['birchTree', WORLD.bridgeX + 145, bridgeY - 115],
-    ['pineTree', WORLD.bridgeX - 195, bridgeY + 95],
-    ['pineTree', WORLD.bridgeX + 210, bridgeY + 110],
-    ['flintVein', WORLD.bridgeX + 95, bridgeY - 65],
-    ['saltCluster', WORLD.bridgeX + 185, bridgeY - 40],
+    // Scenic birch & pine frame safely outside Shatter Creek's wide navigable channel
+    ['birchTree', WORLD.bridgeX - 75, sampleRiverCenterY(WORLD.bridgeX - 75) - 148],
+    ['birchTree', WORLD.bridgeX + 145, sampleRiverCenterY(WORLD.bridgeX + 145) - 142],
+    ['pineTree', WORLD.bridgeX - 195, sampleRiverCenterY(WORLD.bridgeX - 195) + 146],
+    ['pineTree', WORLD.bridgeX + 210, sampleRiverCenterY(WORLD.bridgeX + 210) + 142],
+    ['flintVein', WORLD.bridgeX + 95, sampleRiverCenterY(WORLD.bridgeX + 95) - 112],
+    ['saltCluster', WORLD.bridgeX + 185, sampleRiverCenterY(WORLD.bridgeX + 185) - 96],
   ];
   for (const [kind, x, y] of starterNodes) {
     state.world.nodes.push(createResourceNode(state, kind, x, y));
@@ -92,7 +95,7 @@ export function generateWorld(state) {
     if (Math.hypot(x - WORLD.campX, y - WORLD.campY) < 245) continue;
     if (Math.hypot(x - WORLD.beaconX, y - WORLD.beaconY) < 115) continue;
     if (isOnTimberBridge(x, y)) continue;
-    if (x > 1380 && Math.abs(y - sampleRiverCenterY(x)) < 112) continue;
+    if (x > 1380 && Math.abs(y - sampleRiverCenterY(x)) < 138) continue;
     if (state.world.pools.some((p) => ((x - p.x) / (p.rx + 28)) ** 2 + ((y - p.y) / (p.ry + 28)) ** 2 < 1)) continue;
     if (isTooClose(state.world.nodes, x, y, 76)) continue;
 

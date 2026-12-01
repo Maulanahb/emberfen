@@ -1,13 +1,11 @@
 import { WORLD } from '../config/constants.js';
 import { clamp } from '../core/seededRandom.js';
 
-/** Curved diagonal path of Shatter Creek across the NE basin (between Pines & Quarry). */
 export function sampleRiverCenterY(x) {
   const t = (x - 1250) / 1550;
   return 260 + t * 1120 + Math.sin(x * 0.0042) * 85;
 }
 
-/** River half-width expands dynamically from 44px (Low Tide, Day) to 98px (High Flood-Tide, Night). */
 export function getRiverHalfWidth(tideLevel) {
   return 44 + clamp(tideLevel, 0, 1) * 54;
 }
@@ -42,30 +40,58 @@ export function createThermalVents() {
   ];
 }
 
+/** Active warm zones that dynamically melt winter whiteout snow into thawed autumn ground. */
+export function getThawDomes(state) {
+  const domes = [];
+  for (const s of state.world.structures) {
+    if (s.hp <= 0) continue;
+    if (s.type === 'hearth' && s.fuel > 0) domes.push({ x: s.x, y: s.y, r: 205 + (s.fuel / 100) * 65 });
+    else if (s.type === 'brazier' && s.relayLit && !(s.frozenSec > 0)) domes.push({ x: s.x, y: s.y, r: 168 });
+    else if (s.type === 'beacon' && s.stage > 0) domes.push({ x: s.x, y: s.y, r: 135 + s.stage * 32 });
+  }
+  for (const v of state.world.vents ?? []) {
+    if (v.erupting) domes.push({ x: v.x, y: v.y, r: 122 });
+  }
+  for (const fp of state.world.firePools ?? []) {
+    domes.push({ x: fp.x, y: fp.y, r: fp.radius + 44 });
+  }
+  return domes;
+}
+
+export function isPointThawed(state, x, y) {
+  if ((state.world.snowCover ?? 0) < 0.25) return true;
+  for (const d of getThawDomes(state)) {
+    if (Math.hypot(x - d.x, y - d.y) < d.r) return true;
+  }
+  return false;
+}
+
 export function updateTideAndVents(state, dt) {
-  // Low Tide at Midday (0.05..0.18), rising through Dusk, High Flood-Tide throughout Night (0.95..1.0)!
   const dp = state.dayProgress;
+  const weirCount = state.world.structures.filter((s) => s.type === 'tidalWeir' && s.hp > 0).length;
+  const weirDelay = Math.min(0.10, weirCount * 0.05);
+
   let targetTide = 0.1;
   if (dp < 0.13) targetTide = 0.65 * (1 - dp / 0.13) + 0.12;
-  else if (dp < 0.50) targetTide = 0.08;
-  else if (dp < 0.68) targetTide = 0.08 + ((dp - 0.50) / 0.18) * 0.72;
+  else if (dp < 0.50 + weirDelay) targetTide = 0.08;
+  else if (dp < 0.68) targetTide = 0.08 + ((dp - (0.50 + weirDelay)) / Math.max(0.08, 0.18 - weirDelay)) * 0.72;
   else targetTide = 0.80 + Math.sin(((dp - 0.68) / 0.32) * Math.PI) * 0.20;
 
   state.world.tideLevel += (clamp(targetTide, 0, 1) - state.world.tideLevel) * Math.min(1, dt * 2.5);
   state.world.tideLabel = state.world.tideLevel < 0.28 ? 'LOW TIDE · SHOALS OPEN'
     : state.world.tideLevel < 0.68 ? 'TIDE RISING' : 'HIGH FLOOD-TIDE';
 
-  // Geothermal steam vents erupt at Dusk/Night as natural emergency heat columns
-  const ventsActive = state.world.tideLevel > 0.42 || state.phase === 'DUSK' || state.phase === 'NIGHT';
-  for (const v of state.world.vents) {
-    v.erupting = ventsActive;
-  }
+  // Winter Snowfront escalates sharply from Day 4 Dusk into Night 5 Leviathan Whiteout & Day 7 Glacier Whiteout!
+  let targetSnow = 0;
+  if (state.day >= 5) targetSnow = state.phase === 'DAWN' && state.world.beaconStage >= 3 ? 0.22 : 0.94;
+  else if (state.day === 4 && dp > 0.52) targetSnow = 0.45;
+  state.world.snowCover += (targetSnow - (state.world.snowCover ?? 0)) * Math.min(1, dt * 1.8);
 
-  // Tidal shoal deposits (Sulfur) are submerged at High Tide and exposed at Low Tide!
+  const ventsActive = state.world.tideLevel > 0.42 || state.phase === 'DUSK' || state.phase === 'NIGHT';
+  for (const v of state.world.vents) v.erupting = ventsActive;
+
   for (const node of state.world.nodes) {
-    if (node.tidalOnly) {
-      node.submerged = state.world.tideLevel > 0.56;
-    }
+    if (node.tidalOnly) node.submerged = state.world.tideLevel > 0.56;
   }
 }
 

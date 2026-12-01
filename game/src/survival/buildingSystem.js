@@ -9,6 +9,7 @@ import { spawnParticles, spawnPopup } from '../combat/hitFeedback.js';
 const STRUCTURE_STATS = {
   hearth: { radius: 24, maxHp: 180, fuel: 85, solid: true },
   brazier: { radius: 18, maxHp: 130, solid: true, relayLit: false, frozenSec: 0 },
+  tidalWeir: { radius: 26, maxHp: 120, solid: false, catchReady: true },
   shelter: { radius: 34, maxHp: 210, solid: false },
   palisade: { radius: 22, maxHp: 140, thorns: 11, solid: true },
   snare: { radius: 18, maxHp: 70, armed: true, solid: false },
@@ -56,6 +57,7 @@ export function placeStructure(state, recipeId, x, y, events, bypassCost = false
     progress: spec.progress ?? 0,
     relayLit: spec.relayLit ?? false,
     frozenSec: spec.frozenSec ?? 0,
+    catchReady: spec.catchReady ?? false,
     meatLoaded: recipe.buildType === 'dryingRack' ? 1 : 0,
   };
   state.world.structures.push(built);

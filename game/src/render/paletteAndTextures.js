@@ -1,15 +1,15 @@
 import { hash2D } from '../core/seededRandom.js';
 
-export const INK = '#17110d';
-export const WARM_OUTLINE = '#291c13';
+export const INK = '#16100c';
+export const WARM_OUTLINE = '#2a1d14';
 
 export function createGroundPatterns(ctx) {
-  // Distinctive Nordic Autumn Taiga & Glacier Valley palette (breaks away from dark-olive swamp cluster!)
   const specs = {
-    clearing: { base: '#797f4d', blotchA: '#6b7142', blotchB: '#94945c', stroke: '#545b35', speck: '#bfa867' },
-    pines: { base: '#44593e', blotchA: '#384b34', blotchB: '#596e4b', stroke: '#2c3d29', speck: '#c48f45' },
-    quarry: { base: '#7d7567', blotchA: '#6c6558', blotchB: '#948a78', stroke: '#554f45', speck: '#b0a48e' },
-    fen: { base: '#344c47', blotchA: '#2a3e3b', blotchB: '#446159', stroke: '#20322f', speck: '#64877c' },
+    clearing: { base: '#6f7848', blotchA: '#5f683d', blotchB: '#898d56', stroke: '#4a522f', speck: '#c8ac64', moss: '#7c8a4f' },
+    pines: { base: '#3d5139', blotchA: '#31422e', blotchB: '#516645', stroke: '#253624', speck: '#c9883e', moss: '#4e6946' },
+    quarry: { base: '#756d5f', blotchA: '#635c50', blotchB: '#8b8170', stroke: '#4d473d', speck: '#b8aa92', moss: '#656c54' },
+    fen: { base: '#2e4541', blotchA: '#243835', blotchB: '#3d5952', stroke: '#1b2c2a', speck: '#699186', moss: '#405e53' },
+    snowTundra: { base: '#c5d8e6', blotchA: '#a5bfd4', blotchB: '#e1eef7', stroke: '#87a6bf', speck: '#ffffff', moss: '#b2cadb' },
   };
   const patterns = {};
   for (const [key, pal] of Object.entries(specs)) {
@@ -21,38 +21,51 @@ export function createGroundPatterns(ctx) {
     g.fillStyle = pal.base;
     g.fillRect(0, 0, size, size);
 
-    for (let i = 0; i < 46; i++) {
+    // Layer 1: Soft watercolor/gouache soil & moss patches (tiled seamlessly)
+    for (let i = 0; i < 64; i++) {
       const cx = hash2D(i, 1, key.length * 17) * size;
       const cy = hash2D(i, 2, key.length * 17) * size;
-      const rx = 24 + hash2D(i, 3, key.length * 17) * 44;
-      const ry = 14 + hash2D(i, 4, key.length * 17) * 26;
-      g.fillStyle = i % 2 === 0 ? pal.blotchA : pal.blotchB;
-      g.globalAlpha = 0.25;
+      const rx = 18 + hash2D(i, 3, key.length * 17) * 40;
+      const ry = 10 + hash2D(i, 4, key.length * 17) * 24;
+      g.fillStyle = i % 3 === 0 ? pal.moss : i % 2 === 0 ? pal.blotchA : pal.blotchB;
+      g.globalAlpha = key === 'snowTundra' ? 0.34 : 0.28;
       for (const ox of [-size, 0, size]) {
         for (const oy of [-size, 0, size]) {
           g.beginPath();
-          g.ellipse(cx + ox, cy + oy, rx, ry, (i % 5) * 0.4, 0, Math.PI * 2);
+          g.ellipse(cx + ox, cy + oy, rx, ry, (i % 7) * 0.35, 0, Math.PI * 2);
           g.fill();
         }
       }
     }
 
-    g.globalAlpha = 0.36;
-    g.lineWidth = 1.3;
-    for (let i = 0; i < 76; i++) {
+    // Layer 2: Painterly ink-hatching grass/wind/slate brushstrokes
+    g.globalAlpha = key === 'snowTundra' ? 0.42 : 0.44;
+    g.lineWidth = 1.35;
+    for (let i = 0; i < 115; i++) {
       const x = hash2D(i, 7, key.length * 29) * size;
       const y = hash2D(i, 8, key.length * 29) * size;
-      const len = 7 + hash2D(i, 9, key.length * 29) * 12;
-      g.strokeStyle = i % 3 === 0 ? pal.speck : pal.stroke;
+      const len = 6 + hash2D(i, 9, key.length * 29) * 14;
+      g.strokeStyle = i % 4 === 0 ? pal.speck : pal.stroke;
       g.beginPath();
       if (key === 'quarry') {
-        g.moveTo(x, y);
-        g.lineTo(x + len, y + (i % 2 === 0 ? 3 : -2));
+        g.moveTo(x, y); g.lineTo(x + len, y + (i % 2 === 0 ? 3 : -2));
+      } else if (key === 'snowTundra') {
+        g.moveTo(x, y); g.quadraticCurveTo(x + len * 0.5, y - 3, x + len * 1.4, y + 1);
       } else {
-        g.moveTo(x, y);
-        g.quadraticCurveTo(x + len * 0.5, y - 4, x + len, y - 1);
+        g.moveTo(x, y); g.quadraticCurveTo(x + len * 0.4, y - 5, x + len * 0.85, y - 1);
       }
       g.stroke();
+    }
+
+    // Layer 3: Fine botanical stippling (fallen pine needles, frost glint, mineral grit)
+    for (let i = 0; i < 90; i++) {
+      const x = hash2D(i, 13, key.length * 37) * size;
+      const y = hash2D(i, 14, key.length * 37) * size;
+      g.fillStyle = i % 2 === 0 ? pal.speck : pal.stroke;
+      g.globalAlpha = key === 'snowTundra' ? 0.52 : 0.34;
+      g.beginPath();
+      g.arc(x, y, 1.1 + hash2D(i, 15, key.length * 37) * 1.4, 0, Math.PI * 2);
+      g.fill();
     }
     g.globalAlpha = 1;
     patterns[key] = ctx.createPattern(off, 'repeat');
@@ -60,32 +73,21 @@ export function createGroundPatterns(ctx) {
   return patterns;
 }
 
-export function drawWoodcutPanel(ctx, x, y, w, h, radius = 9, fill = 'rgba(26, 20, 15, 0.92)', border = '#c99744') {
+export function drawWoodcutPanel(ctx, x, y, w, h, radius = 9, fill = 'rgba(24, 18, 13, 0.92)', border = '#cfa04c') {
   ctx.save();
-  ctx.fillStyle = 'rgba(8, 6, 5, 0.44)';
-  ctx.beginPath();
-  ctx.roundRect(x + 2, y + 4, w, h, radius);
-  ctx.fill();
+  ctx.fillStyle = 'rgba(6, 5, 4, 0.48)';
+  ctx.beginPath(); ctx.roundRect(x + 2, y + 4, w, h, radius); ctx.fill();
 
-  ctx.beginPath();
-  ctx.roundRect(x, y, w, h, radius);
-  ctx.fillStyle = fill;
-  ctx.fill();
-  ctx.lineWidth = 2.2;
-  ctx.strokeStyle = border;
-  ctx.stroke();
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, radius);
+  ctx.fillStyle = fill; ctx.fill();
+  ctx.lineWidth = 2.1; ctx.strokeStyle = border; ctx.stroke();
 
-  ctx.beginPath();
-  ctx.roundRect(x + 3.5, y + 3.5, w - 7, h - 7, Math.max(2, radius - 2.5));
-  ctx.lineWidth = 1;
-  ctx.strokeStyle = 'rgba(246, 214, 140, 0.26)';
-  ctx.stroke();
+  ctx.beginPath(); ctx.roundRect(x + 3.5, y + 3.5, w - 7, h - 7, Math.max(2, radius - 2.5));
+  ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(248, 218, 146, 0.25)'; ctx.stroke();
 
-  ctx.fillStyle = '#dfb05b';
+  ctx.fillStyle = '#e3b560';
   for (const [rx, ry] of [[x + 7, y + 7], [x + w - 7, y + 7], [x + 7, y + h - 7], [x + w - 7, y + h - 7]]) {
-    ctx.beginPath();
-    ctx.arc(rx, ry, 1.7, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.beginPath(); ctx.arc(rx, ry, 1.6, 0, Math.PI * 2); ctx.fill();
   }
   ctx.restore();
 }

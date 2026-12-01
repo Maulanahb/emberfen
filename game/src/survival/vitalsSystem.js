@@ -3,7 +3,7 @@ import { getBiomeAmbientWarmth, sampleBiome } from '../config/biomes.js';
 import { getDifficultySpec } from '../config/cycleForecast.js';
 import { clamp } from '../core/seededRandom.js';
 import { getActiveLightSources, getNearestHearth, isPointSheltered } from '../world/lightingField.js';
-import { getThermalVentWarmthAt, isInRiverWater } from '../world/tideAndVents.js';
+import { getThermalVentWarmthAt, isInRiverWater, isPointThawed } from '../world/tideAndVents.js';
 import { getWeatherSpec } from '../world/weatherSystem.js';
 
 export function updateVitalsSystem(state, dt, isSprinting, events) {
@@ -27,6 +27,8 @@ export function updateVitalsSystem(state, dt, isSprinting, events) {
   const nearH = getNearestHearth(state, p.x, p.y);
   p.nearHearth = Boolean(nearH && nearH.dist < 145 && nearH.hearth.fuel > 0);
   const inFloodWater = isInRiverWater(state, p.x, p.y);
+  const onSnow = (state.world.snowCover ?? 0) > 0.30 && !isPointThawed(state, p.x, p.y);
+  p.inSnow = onSnow;
   const chillScale = p.hasFurMantle ? (1 - VITALS_CFG.furMantleColdResist) : 1.0;
 
   if (inFloodWater) {
@@ -39,10 +41,11 @@ export function updateVitalsSystem(state, dt, isSprinting, events) {
   }
 
   let rawAmbient = (getBiomeAmbientWarmth(biome, state.phase, state.weather.id) - 10) * 0.22;
-  if (rawAmbient < 0) rawAmbient *= diff.coldMult * chillScale;
+  if (rawAmbient < 0) rawAmbient *= diff.coldMult * chillScale * (onSnow ? 1.35 : 1.0);
   let warmthDelta = rawAmbient;
   if (p.wetness > 35) warmthDelta -= 2.8 * chillScale;
   if (inFloodWater) warmthDelta -= 5.2 * chillScale;
+  if (onSnow) warmthDelta -= 1.8 * chillScale;
   if (p.sheltered) warmthDelta += 2.4;
   warmthDelta += getThermalVentWarmthAt(state, p.x, p.y);
 
