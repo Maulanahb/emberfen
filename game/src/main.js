@@ -24,7 +24,7 @@ import { updateHitFeedback } from './combat/hitFeedback.js';
 import { seedInitialWildlife, updateCreatureManager } from './ai/creatureManager.js';
 import { tryFeedCompanion, updateCampHound } from './ai/campHoundBrain.js';
 import { createPainterlyAtlas } from './render/painterlyAtlas.js';
-import { renderTerrain } from './render/terrainRenderer.js';
+import { renderTerrain, renderTimberBridge } from './render/terrainRenderer.js';
 import { renderLightingAndWeather } from './render/lightingAndWeatherRenderer.js';
 import { renderRescueShip, renderRescueShipBanner } from './render/rescueShipRenderer.js';
 import { renderCreature } from './render/creatureRenderer.js';
@@ -235,6 +235,7 @@ function renderFrame() {
 
   renderTerrain(ctx, state, patterns, view);
   renderRescueShip(ctx, state);
+  renderTimberBridge(ctx, state, view);
   renderDynamicShadows(ctx, state, view);
   renderLightLinks(ctx, state);
 

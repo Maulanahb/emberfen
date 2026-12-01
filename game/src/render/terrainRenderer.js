@@ -1,5 +1,5 @@
 import { WORLD } from '../config/constants.js';
-import { getRiverHalfWidth, getThawDomes, sampleRiverCenterY } from '../world/tideAndVents.js';
+import { getBridgeAngle, getRiverHalfWidth, getThawDomes, sampleRiverCenterY } from '../world/tideAndVents.js';
 import { INK } from './paletteAndTextures.js';
 
 let snowCanvas = null;
@@ -110,9 +110,9 @@ function renderShatterCreekAndBridge(ctx, state, view) {
   }
   ctx.setLineDash([]);
 
-  // Mossy river stones & bank reeds along creek shoals
+  // Mossy river stones & bank reeds along creek shoals (skip bridge footprint)
   for (let rx = xStart + 40; rx < xEnd; rx += 92) {
-    if (Math.abs(rx - WORLD.bridgeX) < 70) continue;
+    if (Math.abs(rx - WORLD.bridgeX) < 110) continue;
     const cy = sampleRiverCenterY(rx);
     const side = ((rx / 92) | 0) % 2 === 0 ? -1 : 1;
     const sy = cy + side * (hw + 12);
@@ -121,29 +121,125 @@ function renderShatterCreekAndBridge(ctx, state, view) {
     ctx.fillStyle = '#5c7847';
     ctx.beginPath(); ctx.arc(rx - 3, sy - 2, 4, 0, Math.PI * 2); ctx.fill();
   }
+  ctx.restore();
+}
 
-  // Planked Timber Footbridge with pilings & rope rails
+/**
+ * Hand-crafted Arched Nordic Stone-Abutment & Timber Suspension Footbridge,
+ * aligned perpendicular to Shatter Creek and rendered ABOVE river water & boat wakes!
+ */
+export function renderTimberBridge(ctx, state, view) {
   const bx = WORLD.bridgeX;
   const by = sampleRiverCenterY(bx);
-  if (bx > view.left - 130 && bx < view.right + 130 && by > view.top - 150 && by < view.bottom + 150) {
-    ctx.save();
-    ctx.translate(bx, by);
-    ctx.fillStyle = 'rgba(8, 16, 22, 0.44)'; ctx.fillRect(-34, -108, 78, 226);
-    ctx.fillStyle = '#5a3920'; ctx.strokeStyle = INK; ctx.lineWidth = 2.3;
-    ctx.fillRect(-39, -114, 10, 228); ctx.strokeRect(-39, -114, 10, 228);
-    ctx.fillRect(29, -114, 10, 228); ctx.strokeRect(29, -114, 10, 228);
-    for (let py = -106; py <= 104; py += 16) {
-      ctx.fillStyle = (py / 16) % 2 === 0 ? '#96683f' : '#805531';
-      ctx.fillRect(-30, py, 60, 13); ctx.strokeRect(-30, py, 60, 13);
-      ctx.strokeStyle = 'rgba(42, 26, 14, 0.35)'; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(-26, py + 6); ctx.lineTo(24, py + 6); ctx.stroke();
-      ctx.strokeStyle = INK; ctx.lineWidth = 2.2;
+  if (bx < view.left - 180 || bx > view.right + 180 || by < view.top - 180 || by > view.bottom + 180) return;
+
+  const ang = getBridgeAngle();
+  ctx.save();
+  ctx.translate(bx, by);
+  ctx.rotate(ang);
+
+  // 1. Arched water drop shadow beneath the span (widens gently near center arch for 2.5D elevation!)
+  ctx.fillStyle = 'rgba(7, 16, 26, 0.42)';
+  ctx.beginPath();
+  ctx.moveTo(-26, -104);
+  ctx.quadraticCurveTo(-36, 0, -26, 104);
+  ctx.lineTo(48, 104);
+  ctx.quadraticCurveTo(56, 0, 48, -104);
+  ctx.closePath();
+  ctx.fill();
+
+  // 2. Submerged river oak pilings + foaming whitewater eddies lapping against them
+  for (const py of [-46, 46]) {
+    for (const px of [-36, 36]) {
+      ctx.strokeStyle = 'rgba(220, 248, 255, 0.55)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(px - 6, py, 12, 6, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#472d18'; ctx.strokeStyle = INK; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(px, py, 7.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     }
-    for (const [px, py] of [[-34, -108], [34, -108], [-34, 0], [34, 0], [-34, 108], [34, 108]]) {
-      ctx.fillStyle = '#dba952'; ctx.beginPath(); ctx.arc(px, py, 5.8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    }
-    ctx.restore();
   }
+
+  // 3. Twin Mossy Cobblestone Masonry Abutments anchoring both bridgeheads into the banks
+  const drawAbutment = (yBase, dir) => {
+    // Packed gravel ramp apron
+    ctx.fillStyle = 'rgba(94, 78, 56, 0.72)';
+    ctx.beginPath(); ctx.roundRect(-44, yBase + (dir > 0 ? -4 : -26), 88, 30, 8); ctx.fill();
+    // Stacked fieldstone masonry blocks
+    const blocks = [[-36, 0, 22, 14], [-12, -2, 24, 15], [14, -1, 22, 14], [-30, 12, 20, 11], [-6, 12, 22, 11], [18, 11, 18, 11]];
+    for (const [ox, oy, bw, bh] of blocks) {
+      ctx.fillStyle = (ox + oy) % 3 === 0 ? '#7f7c72' : '#6b685f';
+      ctx.strokeStyle = INK; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(ox, yBase + oy * dir - (dir < 0 ? bh : 0), bw, bh, 4); ctx.fill(); ctx.stroke();
+    }
+    // Moss tufts tucked into stonework
+    ctx.fillStyle = '#5c7847';
+    ctx.beginPath(); ctx.ellipse(-28, yBase + 4 * dir, 7, 4, 0.2, 0, Math.PI * 2);
+    ctx.ellipse(26, yBase + 5 * dir, 6, 3.5, -0.3, 0, Math.PI * 2); ctx.fill();
+  };
+  drawAbutment(-116, -1);
+  drawAbutment(116, 1);
+
+  // 4. Heavy Hewn Oak Longitudinal Stringers supporting the arched deck
+  ctx.fillStyle = '#4f311b'; ctx.strokeStyle = INK; ctx.lineWidth = 2.4;
+  ctx.fillRect(-35, -112, 8, 224); ctx.strokeRect(-35, -112, 8, 224);
+  ctx.fillRect(27, -112, 8, 224); ctx.strokeRect(27, -112, 8, 224);
+
+  // 5. Hand-Hewn Cedar Deck Planks (slight arch-crown highlight & natural timber variation)
+  const plankColors = ['#9c6d42', '#8c5e37', '#a6764a', '#815530'];
+  let idx = 0;
+  for (let py = -108; py <= 98; py += 12) {
+    const archRatio = 1 - Math.abs(py + 5) / 112; // 1.0 at mid-river arch crown
+    const halfW = 30 + archRatio * 3.2;
+    const jitter = ((idx * 7) % 3) - 1;
+    ctx.fillStyle = plankColors[idx % plankColors.length];
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.9;
+    ctx.beginPath(); ctx.roundRect(-halfW + jitter * 0.6, py, halfW * 2, 10.5, 2); ctx.fill(); ctx.stroke();
+
+    // Sunlit arch-crown sheen + wood-grain line + iron rivet studs
+    if (archRatio > 0.35) {
+      ctx.fillStyle = `rgba(255, 224, 158, ${(archRatio - 0.35) * 0.24})`;
+      ctx.fillRect(-halfW + 3, py + 1.5, halfW * 2 - 6, 3.2);
+    }
+    ctx.strokeStyle = 'rgba(42, 24, 12, 0.38)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(-halfW + 6, py + 6.5); ctx.lineTo(halfW - 6, py + 6.5); ctx.stroke();
+    ctx.fillStyle = '#2d2926';
+    ctx.beginPath(); ctx.arc(-halfW + 5, py + 5, 1.3, 0, Math.PI * 2); ctx.arc(halfW - 5, py + 5, 1.3, 0, Math.PI * 2); ctx.fill();
+    idx++;
+  }
+
+  // 6. Raised Timber Curbs, Sagging Braided Hemp Suspension Ropes & Corner Brass Lantern Posts
+  const postYs = [-108, -38, 38, 108];
+  for (const side of [-1, 1]) {
+    const rx = side * 34;
+    // Twin sagging rope cables spanning between balustrade posts
+    ctx.strokeStyle = INK; ctx.lineWidth = 4.2;
+    for (let i = 0; i < postYs.length - 1; i++) {
+      ctx.beginPath();
+      ctx.moveTo(rx, postYs[i]);
+      ctx.quadraticCurveTo(rx + side * 6.5, (postYs[i] + postYs[i + 1]) * 0.5, rx, postYs[i + 1]);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = '#cfb07a'; ctx.lineWidth = 2.0;
+    for (let i = 0; i < postYs.length - 1; i++) {
+      ctx.beginPath();
+      ctx.moveTo(rx, postYs[i]);
+      ctx.quadraticCurveTo(rx + side * 6.5, (postYs[i] + postYs[i + 1]) * 0.5, rx, postYs[i + 1]);
+      ctx.stroke();
+    }
+
+    // Hewn oak balustrade posts + glowing brass corner finials
+    for (const py of postYs) {
+      const isCorner = Math.abs(py) > 90;
+      ctx.fillStyle = '#5c381c'; ctx.strokeStyle = INK; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(rx - 5.5, py - 5.5, 11, 11, 3); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = isCorner ? '#f2c15a' : '#b8894a';
+      ctx.beginPath(); ctx.arc(rx, py, isCorner ? 4.4 : 3.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      if (isCorner && state.darkness > 0.25) {
+        ctx.fillStyle = 'rgba(255, 214, 112, 0.36)';
+        ctx.beginPath(); ctx.arc(rx, py, 14, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+  }
+
   ctx.restore();
 }
 
@@ -211,7 +307,8 @@ export function renderTerrain(ctx, state, patterns, view) {
   drawMossyFlagstoneCourtyard(ctx, WORLD.campX, WORLD.campY);
   const bridgeY = sampleRiverCenterY(WORLD.bridgeX);
   drawWeatheredBoardwalk(ctx, WORLD.campX + 42, WORLD.campY - 26, WORLD.beaconX - 18, WORLD.beaconY + 14);
-  drawWeatheredBoardwalk(ctx, WORLD.beaconX + 20, WORLD.beaconY - 10, WORLD.bridgeX - 42, bridgeY - 8);
+  drawWeatheredBoardwalk(ctx, WORLD.beaconX + 24, WORLD.beaconY + 14, WORLD.bridgeX - 64, bridgeY + 104);
+  drawWeatheredBoardwalk(ctx, WORLD.bridgeX + 64, bridgeY - 104, WORLD.bridgeX + 265, bridgeY - 195);
 
   // Soft footpaths to West Pines & Southern Fen
   ctx.save(); ctx.lineCap = 'round';

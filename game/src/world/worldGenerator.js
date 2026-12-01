@@ -81,11 +81,11 @@ export function generateWorld(state) {
     state.world.nodes.push(createResourceNode(state, kind, x, y));
   }
 
-  // Low-Tide Sulfur Shoal deposits along Shatter Creek's banks (exposed by Day, flooded at Night!)
-  for (const rx of [1690, 1810, 1910, 2060, 2190, 2320]) {
+  // Low-Tide Sulfur Shoal deposits along Shatter Creek's banks (safely clear of bridge abutments!)
+  for (const rx of [1690, 1805, 2095, 2205, 2320, 2430]) {
     const cy = sampleRiverCenterY(rx);
     const side = rx % 20 === 0 ? -1 : 1;
-    state.world.nodes.push(createResourceNode(state, 'sulfurDeposit', rx, cy + side * 64));
+    state.world.nodes.push(createResourceNode(state, 'sulfurDeposit', rx, cy + side * 68));
   }
 
   // Procedural multi-biome scatter
@@ -114,10 +114,12 @@ export function generateWorld(state) {
     state.world.nodes.push(createResourceNode(state, kind, x, y));
   }
 
-  // Ground decor (tufts, fallen autumn leaves, pebbles, wildflowers)
+  // Ground decor (tufts, fallen autumn leaves, pebbles, wildflowers — never on bridge or deep river!)
   for (let i = 0; i < 360; i++) {
     const x = rng.range(60, WORLD.width - 60);
     const y = rng.range(60, WORLD.height - 60);
+    if (isOnTimberBridge(x, y)) continue;
+    if (x > 1380 && Math.abs(y - sampleRiverCenterY(x)) < 104) continue;
     const biome = sampleBiome(x, y).id;
     state.world.decor.push({
       x,

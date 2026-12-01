@@ -10,10 +10,21 @@ export function getRiverHalfWidth(tideLevel) {
   return 44 + clamp(tideLevel, 0, 1) * 54;
 }
 
+export function getBridgeAngle() {
+  const bx = WORLD.bridgeX;
+  const dy = sampleRiverCenterY(bx + 24) - sampleRiverCenterY(bx - 24);
+  return Math.atan2(dy, 48);
+}
+
 export function isOnTimberBridge(x, y) {
   const bx = WORLD.bridgeX;
   const by = sampleRiverCenterY(bx);
-  return Math.abs(x - bx) < 42 && Math.abs(y - by) < 118;
+  const ang = getBridgeAngle();
+  const dx = x - bx;
+  const dy = y - by;
+  const lx = dx * Math.cos(ang) + dy * Math.sin(ang);
+  const ly = -dx * Math.sin(ang) + dy * Math.cos(ang);
+  return Math.abs(lx) < 42 && Math.abs(ly) < 122;
 }
 
 export function isInRiverWater(state, x, y) {
