@@ -9,6 +9,8 @@ export function renderCampHound(ctx, state) {
 
   ctx.save();
   ctx.translate(dog.x, dog.y);
+  ctx.fillStyle = 'rgba(10, 8, 6, 0.34)';
+  ctx.beginPath(); ctx.ellipse(0, 10, 18, 6.5, 0, 0, Math.PI * 2); ctx.fill();
   ctx.scale(flip * 1.22, 1.22);
   ctx.strokeStyle = INK; ctx.lineWidth = 2.0;
 
@@ -53,6 +55,8 @@ export function renderCharacter(ctx, state) {
 
   ctx.save();
   ctx.translate(p.x, p.y);
+  ctx.fillStyle = 'rgba(10, 8, 6, 0.38)';
+  ctx.beginPath(); ctx.ellipse(0, 12, 21, 7.5, 0, 0, Math.PI * 2); ctx.fill();
   ctx.scale(1.18, 1.18);
 
   if (p.dodgeTimer > 0) {
@@ -102,9 +106,14 @@ export function renderCharacter(ctx, state) {
   ctx.lineTo(-20 * flip, -3 + scarfWave); ctx.quadraticCurveTo(-14 * flip, -12, -7 * flip, -15 + bob);
   ctx.closePath(); ctx.fill(); ctx.stroke();
 
-  // Hooded head with sculpted brow rim & expressive eyes
+  // Hooded head with sculpted brow rim, firelight rim-highlight & expressive eyes
   ctx.fillStyle = '#1f4236';
   ctx.beginPath(); ctx.arc(0, -32 + bob, 13.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  if (p.nearHearth || state.phase === 'DAWN') {
+    ctx.strokeStyle = 'rgba(255, 224, 132, 0.65)'; ctx.lineWidth = 1.9;
+    ctx.beginPath(); ctx.arc(0, -32 + bob, 12.2, -1.1, 0.7); ctx.stroke();
+    ctx.strokeStyle = INK; ctx.lineWidth = 2.1;
+  }
   ctx.fillStyle = '#f2d2b3';
   ctx.beginPath(); ctx.ellipse(2.5 * flip, -30.5 + bob, 8.2, 7.6, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   ctx.fillStyle = '#173329';

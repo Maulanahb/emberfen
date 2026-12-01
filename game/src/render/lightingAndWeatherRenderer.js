@@ -16,47 +16,30 @@ function ensureLightBuffer(w, h) {
 
 function renderNorthernAurora(ctx, state, viewW, viewH) {
   const isNight = state.phase === 'NIGHT';
-  const strength = isNight ? 0.36 : state.phase === 'DUSK' ? 0.16 : 0;
+  const strength = isNight ? 0.25 : state.phase === 'DUSK' ? 0.08 : 0;
   if (strength <= 0) return;
   ctx.save();
   ctx.globalCompositeOperation = 'screen';
 
-  // Sweeping vertical boreal aurora curtains across upper dark frost canopy
-  for (let i = 0; i < 3; i++) {
-    const yBase = 8 + i * 34;
-    const bandH = isNight ? 128 : 88;
+  // Delicate high-horizon Northern Aurora strictly confined to top 19% sky margin (preserves deep midnight camp contrast!)
+  for (let i = 0; i < 2; i++) {
+    const yBase = 4 + i * 26;
+    const bandH = isNight ? 96 : 62;
     const g = ctx.createLinearGradient(0, yBase, 0, yBase + bandH);
     g.addColorStop(0, 'rgba(64, 245, 190, 0)');
-    g.addColorStop(0.28, i === 1 ? `rgba(74, 242, 232, ${strength * 0.92})` : `rgba(68, 250, 176, ${strength})`);
-    g.addColorStop(0.62, i === 2 ? `rgba(148, 122, 255, ${strength * 0.72})` : `rgba(76, 206, 240, ${strength * 0.65})`);
+    g.addColorStop(0.32, i === 0 ? `rgba(68, 244, 182, ${strength})` : `rgba(82, 224, 248, ${strength * 0.85})`);
+    g.addColorStop(0.68, `rgba(136, 114, 245, ${strength * 0.55})`);
     g.addColorStop(1, 'rgba(72, 180, 224, 0)');
     ctx.fillStyle = g;
     ctx.beginPath();
     ctx.moveTo(0, yBase + bandH);
-    for (let x = 0; x <= viewW; x += 48) {
-      const wave = Math.sin(x * 0.0046 + state.elapsed * (0.42 + i * 0.16) + i * 2.1) * 26
-        + Math.cos(x * 0.011 - i) * 11;
+    for (let x = 0; x <= viewW; x += 56) {
+      const wave = Math.sin(x * 0.0052 + state.elapsed * (0.4 + i * 0.15) + i * 2.2) * 18;
       ctx.lineTo(x, yBase + wave);
     }
     ctx.lineTo(viewW, yBase + bandH);
     ctx.closePath();
     ctx.fill();
-  }
-
-  // Luminous vertical curtain rays along upper Glacier Night horizon
-  if (isNight) {
-    for (let rx = 70; rx < viewW; rx += 92) {
-      const top = 6 + Math.sin(rx * 0.018 + state.elapsed) * 20;
-      const rg = ctx.createLinearGradient(rx, top, rx + 22, top + 158);
-      rg.addColorStop(0, 'rgba(98, 255, 206, 0)');
-      rg.addColorStop(0.35, 'rgba(92, 252, 212, 0.16)');
-      rg.addColorStop(0.75, 'rgba(138, 126, 255, 0.10)');
-      rg.addColorStop(1, 'rgba(84, 186, 235, 0)');
-      ctx.fillStyle = rg;
-      ctx.beginPath();
-      ctx.moveTo(rx, top); ctx.lineTo(rx + 26, top + 5); ctx.lineTo(rx + 40, top + 158); ctx.lineTo(rx + 10, top + 158);
-      ctx.closePath(); ctx.fill();
-    }
   }
   ctx.restore();
 }
@@ -84,8 +67,8 @@ export function renderLightingAndWeather(ctx, state, viewW, viewH) {
     ctx.restore();
   }
 
-  // 2. Dynamic Dusk & Night Darkness Veil with Radial Cutouts + Warm Bounce Glow
-  const ambientAlpha = state.phase === 'DUSK' ? Math.max(0.36, state.darkness * 0.84) : state.darkness * 0.88;
+  // 2. Deep Midnight & Atmospheric Dusk Veil with Radial Light Cutouts + Warm Hearth Bounce
+  const ambientAlpha = state.phase === 'DUSK' ? Math.max(0.38, state.darkness * 0.85) : state.darkness * 0.91;
   if (ambientAlpha > 0.04) {
     const lctx = ensureLightBuffer(viewW, viewH);
     lctx.globalCompositeOperation = 'source-over';
@@ -93,12 +76,12 @@ export function renderLightingAndWeather(ctx, state, viewW, viewH) {
 
     if (state.phase === 'DUSK') {
       const duskGrad = lctx.createLinearGradient(0, 0, viewW, viewH);
-      duskGrad.addColorStop(0, `rgba(52, 24, 38, ${ambientAlpha * 0.90})`);
-      duskGrad.addColorStop(0.5, `rgba(22, 19, 42, ${ambientAlpha})`);
-      duskGrad.addColorStop(1, `rgba(12, 18, 34, ${ambientAlpha * 1.06})`);
+      duskGrad.addColorStop(0, `rgba(50, 22, 36, ${ambientAlpha * 0.90})`);
+      duskGrad.addColorStop(0.5, `rgba(20, 18, 40, ${ambientAlpha})`);
+      duskGrad.addColorStop(1, `rgba(10, 16, 32, ${ambientAlpha * 1.06})`);
       lctx.fillStyle = duskGrad;
     } else {
-      lctx.fillStyle = `rgba(7, 14, 28, ${ambientAlpha})`;
+      lctx.fillStyle = `rgba(5, 11, 24, ${ambientAlpha})`;
     }
     lctx.fillRect(0, 0, viewW, viewH);
 

@@ -105,13 +105,11 @@ export function applyShotScenario(state, shotName, events) {
     state.player.sheltered = true;
     state.player.statusTag = 'SHELTER · MANTLE';
 
-    // Soot the Camp Hound barking directional early warning toward north wolf!
-    state.companion.x = WORLD.campX + 36;
-    state.companion.y = WORLD.campY - 62;
+    // Soot the Camp Hound alert beside Maren & Hearth (clean silhouette, zero text clutter on wolf cone!)
+    state.companion.x = WORLD.campX + 54;
+    state.companion.y = WORLD.campY - 42;
     state.companion.facing = -1.65;
     state.companion.hunger = 84;
-    emitNoiseRipple(state, state.companion.x, state.companion.y - 8, 56, 'rgba(255, 224, 128, 0.72)');
-    spawnPopup(state, state.companion.x + 12, state.companion.y - 36, 'SOOT: WOLF NORTH!', '#ffe58a', 1.04);
 
     state.world.baits.push({ id: 901, x: WORLD.campX + 95, y: WORLD.campY - 76, life: 18, maxLife: 18, scentRadius: 340 });
 
@@ -148,7 +146,11 @@ export function applyShotScenario(state, shotName, events) {
     state.darkness = 0.0;
     updateTideAndVents(state, 5);
     setWeatherImmediate(state, 'CLEAR', 'FEN_FOG', 44);
-    populateCampBase(state, events, 1, WORLD.bridgeX - 118);
+    const weirX = WORLD.bridgeX - 118;
+    const weirY = sampleRiverCenterY(weirX);
+    populateCampBase(state, events, 1, weirX);
+    // Keep clear open river shoreline around the Tidal Fish-Weir so no tree covers the weir or trout
+    state.world.nodes = state.world.nodes.filter((n) => Math.hypot(n.x - weirX, n.y - weirY) > 95);
 
     const bx = WORLD.bridgeX;
     const by = sampleRiverCenterY(bx);
@@ -164,22 +166,22 @@ export function applyShotScenario(state, shotName, events) {
     state.player.activeSlot = 0;
     state.player.hasFurMantle = false;
     state.player.nearHearth = true;
-    state.player.x = bx - 122;
-    state.player.y = by + 48;
-    state.player.facing = -0.22;
+    state.player.x = bx - 144;
+    state.player.y = by + 32;
+    state.player.facing = -0.18;
     state.player.health = 92;
     state.player.hunger = 74;
     state.player.warmth = 88;
     state.player.stamina = 76;
     state.player.statusTag = 'SHATTER QUARRY';
 
-    state.companion.x = bx - 182;
-    state.companion.y = by + 56;
+    state.companion.x = bx - 202;
+    state.companion.y = by + 44;
     state.companion.facing = -0.15;
 
     state.world.projectiles.push({ id: 950, kind: 'arrow', x: bx + 8, y: by + 12, vx: 560, vy: -115, angle: -0.20, damage: 28, life: 0.5 });
-    spawnGroundDrop(state, 'sulfur', 2, bx - 54, by + 98);
-    spawnPopup(state, bx - 54, by + 64, '+2 TIDAL SULFUR', '#ffe866', 1.08);
+    spawnGroundDrop(state, 'sulfur', 2, bx - 138, by + 98);
+    spawnPopup(state, bx - 138, by + 74, '+2 TIDAL SULFUR', '#ffe866', 1.08);
 
     state.world.baits.push({ id: 902, x: bx + 88, y: by + 26, life: 16, maxLife: 16, scentRadius: 340 });
     const wolf = spawnCreature(state, 'ashWolf', bx + 86, by - 12);
@@ -197,12 +199,12 @@ export function applyShotScenario(state, shotName, events) {
     spawnParticles(state, wolf.x + 18, wolf.y - 4, '#ffab52', 16, 150);
     spawnPopup(state, wolf.x + 14, wolf.y - 46, 'TURF CLASH! -28', '#ffd866', 1.15);
 
-    state.ui.craftOpen = true;
+    state.ui.craftOpen = false;
     state.ui.chronicleOpen = false;
-    // Offset camera east so Weir + Maren + Bridge + Turf Clash frame cleanly in open left 56% with zero clipped beacon!
-    state.camera.x = bx + 345;
-    state.camera.y = by + 4;
-    state.camera.zoom = 0.98;
+    // 100% OPEN FULL-SCREEN Day River Crossing: Arched Bridge, Weir, Basalt Cliffs, Maren+Soot, Sulfur & Wolf-vs-Boar Turf Clash!
+    state.camera.x = bx + 36;
+    state.camera.y = by - 42;
+    state.camera.zoom = 0.94;
     return;
   }
 

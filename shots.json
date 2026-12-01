@@ -1,6 +1,18 @@
 [
-  { "name": "1-dusk-camp-siege.jpg", "query": "?shot=dusk-camp&seed=7" },
-  { "name": "2-day-river-forage-craft.jpg", "query": "?shot=day-river-forage&seed=7" },
-  { "name": "3-night-leviathan-whiteout.jpg", "query": "?shot=night-leviathan-siege&seed=7" },
-  { "name": "4-dawn-rescue-chronicle.jpg", "query": "?shot=dawn-rescue-chronicle&seed=7" }
+  {
+    "name": "1-dusk-camp-siege.jpg",
+    "query": "?shot=dusk-camp&seed=7"
+  },
+  {
+    "name": "2-day-river-forage.jpg",
+    "query": "?shot=day-river-forage&seed=7"
+  },
+  {
+    "name": "3-night-leviathan-siege.jpg",
+    "query": "?shot=night-leviathan-siege&seed=7"
+  },
+  {
+    "name": "4-dawn-rescue-chronicle.jpg",
+    "query": "?shot=dawn-rescue-chronicle&seed=7"
+  }
 ]

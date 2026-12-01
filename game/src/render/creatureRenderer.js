@@ -80,16 +80,21 @@ export function renderCreature(ctx, state, c) {
 
   const flip = Math.cos(c.facing) < 0 ? -1 : 1;
   const bounce = Math.sin(c.animPhase * 2) * 2.8;
-  ctx.save(); ctx.translate(c.x, c.y); ctx.scale(1.22, 1.22); ctx.strokeStyle = INK; ctx.lineWidth = 2.1;
+  ctx.save(); ctx.translate(c.x, c.y);
+  ctx.fillStyle = 'rgba(10, 8, 6, 0.38)';
+  ctx.beginPath(); ctx.ellipse(0, 13, c.kind === 'briarBoar' ? 28 : 22, 8.5, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.scale(1.22, 1.22); ctx.strokeStyle = INK; ctx.lineWidth = 2.1;
 
   if (c.kind === 'ashWolf') {
     ctx.save(); ctx.scale(flip, 1);
     ctx.fillStyle = '#3f454a';
     ctx.fillRect(-16, 0, 5.5, 12); ctx.strokeRect(-16, 0, 5.5, 12);
     ctx.fillRect(8, 0, 5.5, 12); ctx.strokeRect(8, 0, 5.5, 12);
-    // Shaggy plumed tail & muscled lupine torso
+    // Shaggy plumed tail & gradient-shaded lupine torso
     ctx.beginPath(); ctx.moveTo(-20, -9 + bounce); ctx.quadraticCurveTo(-34, -22 + bounce, -39, -15 + bounce); ctx.lineTo(-29, -2 + bounce); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = c.hurtFlash > 0 ? '#f07167' : '#555e66';
+    const wGrad = ctx.createLinearGradient(-22, -18, 20, 4);
+    wGrad.addColorStop(0, '#414a52'); wGrad.addColorStop(0.65, '#5d6770'); wGrad.addColorStop(1, '#818c96');
+    ctx.fillStyle = c.hurtFlash > 0 ? '#f07167' : wGrad;
     ctx.beginPath(); ctx.ellipse(-2, -7 + bounce, 23, 12, -0.08, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     // Jagged shoulder ruff hackles
     ctx.fillStyle = '#8b959e';
@@ -104,7 +109,9 @@ export function renderCreature(ctx, state, c) {
     ctx.fillStyle = '#2d211b';
     ctx.fillRect(-16, 3, 7, 10); ctx.strokeRect(-16, 3, 7, 10);
     ctx.fillRect(9, 3, 7, 10); ctx.strokeRect(9, 3, 7, 10);
-    ctx.fillStyle = c.hurtFlash > 0 ? '#f07167' : '#5c4032';
+    const bGrad = ctx.createLinearGradient(-26, -26, 22, 6);
+    bGrad.addColorStop(0, '#452e23'); bGrad.addColorStop(0.6, '#654738'); bGrad.addColorStop(1, '#8c6551');
+    ctx.fillStyle = c.hurtFlash > 0 ? '#f07167' : bGrad;
     ctx.beginPath(); ctx.ellipse(-2, -11 + bounce, 28, 18, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#7d5b49'; ctx.beginPath(); ctx.ellipse(7, -15 + bounce, 14, 9, 0.2, 0, Math.PI * 2); ctx.fill();
     // Tangled bramble-thorn dorsal crest

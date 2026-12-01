@@ -97,8 +97,16 @@ function renderShatterCreekAndBridge(ctx, state, view) {
   traceBand(hw * 0.56);
   ctx.fillStyle = state.darkness > 0.45 ? '#123345' : '#205f7a'; ctx.fill();
 
-  // Animated whitewater foam ribbons & shoreline pebbles
-  ctx.strokeStyle = state.darkness > 0.45 ? 'rgba(154, 232, 250, 0.34)' : 'rgba(224, 248, 255, 0.58)';
+  // Animated whitewater foam ribbons, bank shadow & warm specular water glints
+  ctx.strokeStyle = 'rgba(10, 22, 32, 0.32)'; ctx.lineWidth = 8;
+  ctx.beginPath();
+  for (let x = xStart; x <= xEnd; x += 36) {
+    const y = sampleRiverCenterY(x) - hw + 5;
+    if (x === xStart) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  ctx.strokeStyle = state.darkness > 0.45 ? 'rgba(148, 224, 248, 0.28)' : 'rgba(228, 250, 255, 0.62)';
   ctx.lineWidth = 2.1; ctx.setLineDash([20, 26]); ctx.lineDashOffset = -state.elapsed * 44;
   for (const offset of [-hw * 0.42, 0, hw * 0.42]) {
     ctx.beginPath();
@@ -109,6 +117,16 @@ function renderShatterCreekAndBridge(ctx, state, view) {
     ctx.stroke();
   }
   ctx.setLineDash([]);
+
+  // Warm sunlit/dawn/dusk specular reflections dancing on river surface
+  const glintCol = state.phase === 'DAWN' ? 'rgba(255, 226, 148, 0.48)'
+    : state.phase === 'DUSK' ? 'rgba(255, 178, 108, 0.34)'
+      : state.darkness > 0.45 ? 'rgba(130, 218, 255, 0.26)' : 'rgba(240, 252, 255, 0.45)';
+  ctx.strokeStyle = glintCol; ctx.lineWidth = 2.4;
+  for (let gx = xStart + 28; gx < xEnd; gx += 68) {
+    const gy = sampleRiverCenterY(gx) + Math.sin(gx * 0.05 + state.elapsed * 2) * (hw * 0.42);
+    ctx.beginPath(); ctx.moveTo(gx - 12, gy); ctx.lineTo(gx + 14, gy + 5); ctx.stroke();
+  }
 
   // Mossy river stones & bank reeds along creek shoals (skip bridge footprint)
   for (let rx = xStart + 40; rx < xEnd; rx += 92) {
@@ -253,35 +271,69 @@ function renderSnowfrontAndThawZones(ctx, state, patterns, view) {
   sctx.clearRect(0, 0, w, h);
   sctx.save();
   sctx.translate(-view.left, -view.top);
-  sctx.globalAlpha = Math.min(0.92, cover * 0.94);
+  sctx.globalAlpha = Math.min(0.84, cover * 0.86);
   sctx.fillStyle = patterns.snowTundra;
   sctx.fillRect(view.left, view.top, w, h);
   sctx.restore();
 
-  // Punch warm melted sanctuary holes around Hearth, lit Braziers, Beacon, Steam Vents & Ember Fire-Pools!
+  // Organic multi-lobe thermal thaw cutouts around Hearth, lit Braziers, Beacon, Vents & Fire-Pools
   const domes = getThawDomes(state);
   sctx.globalCompositeOperation = 'destination-out';
   for (const d of domes) {
     const lx = d.x - view.left;
     const ly = d.y - view.top;
-    const g = sctx.createRadialGradient(lx, ly, d.r * 0.42, lx, ly, d.r);
+    const g = sctx.createRadialGradient(lx, ly, d.r * 0.36, lx, ly, d.r * 1.06);
     g.addColorStop(0, 'rgba(0,0,0,1)');
-    g.addColorStop(0.76, 'rgba(0,0,0,0.92)');
+    g.addColorStop(0.72, 'rgba(0,0,0,0.92)');
     g.addColorStop(1, 'rgba(0,0,0,0)');
     sctx.fillStyle = g;
-    sctx.beginPath(); sctx.arc(lx, ly, d.r, 0, Math.PI * 2); sctx.fill();
+    sctx.beginPath(); sctx.arc(lx, ly, d.r * 1.06, 0, Math.PI * 2); sctx.fill();
+    for (let k = 0; k < 5; k++) {
+      const ang = k * 1.256 + (d.x * 0.01);
+      const sx = lx + Math.cos(ang) * d.r * 0.42;
+      const sy = ly + Math.sin(ang) * d.r * 0.38;
+      const sr = d.r * 0.62;
+      const sg = sctx.createRadialGradient(sx, sy, sr * 0.25, sx, sy, sr);
+      sg.addColorStop(0, 'rgba(0,0,0,0.95)');
+      sg.addColorStop(1, 'rgba(0,0,0,0)');
+      sctx.fillStyle = sg;
+      sctx.beginPath(); sctx.arc(sx, sy, sr, 0, Math.PI * 2); sctx.fill();
+    }
   }
   ctx.drawImage(snowCanvas, view.left, view.top);
+}
 
-  // Subtle wet frost-melt rim sparkle along active thaw borders
-  ctx.save();
-  for (const d of domes) {
-    ctx.strokeStyle = 'rgba(205, 238, 255, 0.34)';
-    ctx.lineWidth = 3.5; ctx.setLineDash([14, 18]);
-    ctx.beginPath(); ctx.arc(d.x, d.y, d.r * 0.92, 0, Math.PI * 2); ctx.stroke();
+/** Organic faceted basalt rock outcrops framing Shatter Quarry above Shatter Creek. */
+function drawQuarryCliffLedges(ctx, view) {
+  const crags = [
+    { x: 2050, y: 550, s: 1.15 },
+    { x: 2335, y: 710, s: 1.05 },
+    { x: 1825, y: 470, s: 0.95 },
+  ];
+  for (const c of crags) {
+    if (c.x + 120 < view.left || c.x - 120 > view.right || c.y + 80 < view.top || c.y - 80 > view.bottom) continue;
+    ctx.save();
+    ctx.translate(c.x, c.y);
+    ctx.scale(c.s, c.s);
+    // Ground contact shadow
+    ctx.fillStyle = 'rgba(14, 12, 10, 0.34)';
+    ctx.beginPath(); ctx.ellipse(4, 16, 68, 22, 0.14, 0, Math.PI * 2); ctx.fill();
+    // Layered craggy faceted basalt outcrop (matches world boulder ink-and-gouache style)
+    ctx.strokeStyle = INK; ctx.lineWidth = 2.2;
+    ctx.fillStyle = '#534d44';
+    ctx.beginPath();
+    ctx.moveTo(-62, 14); ctx.lineTo(-46, -18); ctx.lineTo(-14, -30); ctx.lineTo(18, -24); ctx.lineTo(48, -12); ctx.lineTo(64, 14);
+    ctx.quadraticCurveTo(0, 22, -62, 14); ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Sunlit eastern basalt facets
+    ctx.fillStyle = '#7c7467';
+    ctx.beginPath(); ctx.moveTo(-14, -30); ctx.lineTo(18, -24); ctx.lineTo(48, -12); ctx.lineTo(60, 12); ctx.lineTo(6, 15); ctx.lineTo(-4, -10); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#99907f';
+    ctx.beginPath(); ctx.moveTo(16, -22); ctx.lineTo(46, -11); ctx.lineTo(36, 4); ctx.lineTo(10, -4); ctx.closePath(); ctx.fill();
+    // Mossy hillside cushions tucked into crag base
+    ctx.fillStyle = '#577043'; ctx.strokeStyle = INK; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.ellipse(-36, 12, 18, 7, 0.1, 0, Math.PI * 2); ctx.ellipse(24, 14, 15, 6, -0.1, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.restore();
   }
-  ctx.setLineDash([]);
-  ctx.restore();
 }
 
 export function renderTerrain(ctx, state, patterns, view) {
@@ -289,12 +341,13 @@ export function renderTerrain(ctx, state, patterns, view) {
   ctx.fillStyle = patterns.pines;
   ctx.fillRect(left, top, right - left, bottom - top);
 
-  // Shatter Quarry basalt highlands
+  // Shatter Quarry basalt highlands + sculpted 2.5D basalt cliff ledges
   ctx.save();
   ctx.beginPath(); ctx.ellipse(WORLD.campX + 740, WORLD.campY - 340, 790, 650, -0.18, 0, Math.PI * 2);
   ctx.fillStyle = patterns.quarry; ctx.fill();
   ctx.lineWidth = 26; ctx.strokeStyle = 'rgba(62, 55, 45, 0.40)'; ctx.stroke();
   ctx.restore();
+  drawQuarryCliffLedges(ctx, view);
 
   // Sunken Fen southern basin
   ctx.save();

@@ -1,6 +1,5 @@
 import { ITEMS } from '../config/constants.js';
 import { getCycleInfo } from '../config/cycleForecast.js';
-import { getCurrentObjective } from '../survival/expeditionProgress.js';
 import { formatPhaseCountdown } from '../world/dayNightCycle.js';
 import { drawWoodcutPanel, INK } from '../render/paletteAndTextures.js';
 
@@ -80,6 +79,14 @@ function drawItemIcon(ctx, itemId, cx, cy) {
   } else if (itemId === 'lantern') {
     ctx.strokeStyle = '#d9a84e'; ctx.lineWidth = 2.4; ctx.strokeRect(-7, -8, 14, 16);
     ctx.fillStyle = '#7ceeff'; ctx.fillRect(-5, -6, 10, 12);
+  } else if (itemId === 'furMantle') {
+    ctx.fillStyle = '#8a6644';
+    ctx.beginPath(); ctx.moveTo(-11, 8); ctx.lineTo(-9, -8); ctx.lineTo(9, -8); ctx.lineTo(11, 8); ctx.lineTo(0, 4); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#c49d70'; ctx.beginPath(); ctx.ellipse(0, -6, 9, 4, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#f5ebd1'; ctx.beginPath(); ctx.arc(0, -2, 2.2, 0, Math.PI * 2); ctx.fill();
+  } else if (itemId === 'tidalWeir') {
+    ctx.fillStyle = '#8c5e34'; ctx.fillRect(-10, -7, 20, 12); ctx.strokeRect(-10, -7, 20, 12);
+    ctx.fillStyle = '#9bf0ff'; ctx.beginPath(); ctx.ellipse(0, 4, 7, 3.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   }
   ctx.restore();
 }
@@ -99,43 +106,32 @@ export function renderHud(ctx, state, viewW, viewH) {
   state.ui.clickableRects = [];
   const cycle = getCycleInfo(state.day);
 
-  // 1. TOP-LEFT: Compact 4-Vital Woodcut Plaque (HP, Hunger, Warmth, Stamina) + Soot & Relay Pills
-  drawWoodcutPanel(ctx, 16, 14, 240, 152, 9);
-  drawVitalBar(ctx, 27, 21, 218, 'HEALTH', p.health, '#d94b41', 'health');
-  drawVitalBar(ctx, 27, 45, 218, 'HUNGER', p.hunger, '#de983a', 'hunger');
-  drawVitalBar(ctx, 27, 69, 218, 'WARMTH', p.warmth, p.warmth < 28 ? '#6bc5e8' : '#f27d32', 'warmth');
-  drawVitalBar(ctx, 27, 93, 218, 'STAMINA', p.stamina, '#72d682', 'stamina');
+  // 1. TOP-LEFT: Clean Compact 3-Vital Woodcut Plaque (R2 #25 proportions; Stamina is diegetic under Maren!)
+  drawWoodcutPanel(ctx, 16, 14, 238, 128, 9);
+  drawVitalBar(ctx, 27, 21, 216, 'HEALTH', p.health, '#d94b41', 'health');
+  drawVitalBar(ctx, 27, 45, 216, 'HUNGER', p.hunger, '#de983a', 'hunger');
+  drawVitalBar(ctx, 27, 69, 216, 'WARMTH', p.warmth, p.warmth < 28 ? '#6bc5e8' : '#f27d32', 'warmth');
 
   const statusCol = p.statusTag.includes('BLEED') || p.statusTag.includes('FREEZ') || p.statusTag.includes('STARV')
     ? '#a6322b' : p.statusTag.includes('SHELTER') || p.statusTag.includes('WARM') ? '#35694b' : '#4a3a28';
-  ctx.fillStyle = statusCol; ctx.beginPath(); ctx.roundRect(27, 120, 114, 16, 4); ctx.fill();
+  ctx.fillStyle = statusCol; ctx.beginPath(); ctx.roundRect(27, 96, 112, 16, 4); ctx.fill();
   ctx.fillStyle = '#fff5dc'; ctx.font = '800 9.8px Segoe UI, sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText(p.statusTag, 84, 131.5);
+  ctx.fillText(p.statusTag, 83, 107.5);
 
   const dogAlert = (state.companion?.hunger ?? 0) > 15;
   ctx.fillStyle = dogAlert ? '#42593e' : '#733e2b';
-  ctx.beginPath(); ctx.roundRect(145, 120, 100, 16, 4); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(143, 96, 100, 16, 4); ctx.fill();
   ctx.fillStyle = '#ffe9b0'; ctx.font = '800 9.8px Segoe UI, sans-serif';
-  ctx.fillText(dogAlert ? 'SOOT · ALERT' : 'SOOT · FEED [E]', 195, 131.5);
+  ctx.fillText(dogAlert ? 'SOOT · ALERT' : 'SOOT · FEED [E]', 193, 107.5);
 
   const hasGrid = (state.world.activeRelayCount ?? 0) > 0;
   ctx.fillStyle = hasGrid ? (state.world.relaysEnabled ? '#9c6626' : '#3d4f5c') : '#382c22';
-  ctx.beginPath(); ctx.roundRect(27, 141, 218, 16, 4); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(27, 117, 216, 16, 4); ctx.fill();
   ctx.fillStyle = '#ffe9b0'; ctx.font = '700 9.8px Consolas, monospace';
   const gridTxt = hasGrid
     ? (state.world.relaysEnabled ? `RELAYS ${state.world.activeRelayCount} · ${state.world.gridDrawMult.toFixed(1)}x FUEL [T]` : 'RELAYS SEVERED · FUEL SAVED [T]')
     : 'NO RELAYS LINKED · CRAFT BRAZIER';
-  ctx.fillText(gridTxt, 136, 152.5);
-
-  // Compact Live Objective Ribbon cleanly below top-left vitals (auto-sized so text never overflows)
-  if (state.mode === 'playing') {
-    const goalTxt = `GOAL: ${getCurrentObjective(state)}`;
-    ctx.font = '800 9.8px Segoe UI, sans-serif';
-    const goalW = Math.max(240, Math.min(340, Math.ceil(ctx.measureText(goalTxt).width) + 20));
-    drawWoodcutPanel(ctx, 16, 172, goalW, 26, 6, 'rgba(24, 19, 14, 0.90)', '#9c7840');
-    ctx.textAlign = 'left'; ctx.fillStyle = '#ffe296';
-    ctx.fillText(goalTxt, 25, 188.5);
-  }
+  ctx.fillText(gridTxt, 135, 128.5);
 
   // 2. TOP-CENTER: Brass Sundial, Named Cycle, Tidal Basin & Snow/Weather Medallion
   const dialW = 434;

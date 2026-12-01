@@ -1,6 +1,18 @@
 import { getDifficultySpec } from '../config/cycleForecast.js';
 import { computeSurvivalRank } from '../survival/expeditionProgress.js';
 import { drawWoodcutPanel } from '../render/paletteAndTextures.js';
+import { drawItemIcon } from './hudRenderer.js';
+
+const ARSENAL_SHOWCASE = [
+  { icon: 'tidalWeir', name: 'Tidal Weir', tag: 'Dawn Trout' },
+  { icon: 'torch', name: 'Light Relay', tag: 'Snow Melt' },
+  { icon: 'recurveBow', name: 'Recurve Bow', tag: 'Kite & Hunt' },
+  { icon: 'emberFlask', name: 'Ember Flask', tag: 'Crack Boss' },
+  { icon: 'lantern', name: 'Ward Lantern', tag: 'Wards Fog' },
+  { icon: 'bogIron', name: 'Iron Snare', tag: 'Stuns Boar' },
+  { icon: 'furMantle', name: 'Wolf Mantle', tag: '-45% Chill' },
+  { icon: 'salt', name: 'Beacon 3/3', tag: 'Dawn Ship' },
+];
 
 function drawTelemetryChart(ctx, samples, x, y, w, h) {
   ctx.fillStyle = 'rgba(15, 11, 9, 0.88)';
@@ -97,9 +109,9 @@ export function renderChronicleAndOverlays(ctx, state, viewW, viewH) {
   const isEnd = state.mode === 'victory' || state.mode === 'gameover';
   if (!state.ui.chronicleOpen && !isEnd) return;
 
-  // On Victory, dock Chronicle cleanly on the RIGHT so Beacon 3/3 + Rescue Longship shine unobstructed on the left!
+  // On Victory, dock Expedition Codex cleanly on RIGHT so Beacon 3/3 + Rescue Longship shine unobstructed on left!
   const isVictoryDock = state.mode === 'victory';
-  const w = isVictoryDock ? 506 : isEnd ? 520 : 344;
+  const w = isVictoryDock ? 496 : isEnd ? 520 : 344;
   const h = isVictoryDock ? 542 : isEnd ? 464 : Math.min(538, viewH - 178);
   const x = isVictoryDock ? viewW - w - 16 : isEnd ? Math.round((viewW - w) * 0.5) : viewW - w - 16;
   const y = isVictoryDock ? 84 : isEnd ? Math.round((viewH - h) * 0.5 - 12) : 86;
@@ -129,37 +141,82 @@ export function renderChronicleAndOverlays(ctx, state, viewW, viewH) {
     topOff = 56;
   }
 
-  drawTelemetryChart(ctx, state.telemetry.samples, x + 14, y + topOff, w - 28, 138);
+  drawTelemetryChart(ctx, state.telemetry.samples, x + 14, y + topOff, w - 28, isVictoryDock ? 124 : 138);
 
   const st = state.telemetry.stats;
-  const statY = y + topOff + 156;
+  const statY = y + topOff + (isVictoryDock ? 142 : 156);
   ctx.textAlign = 'left'; ctx.fillStyle = '#f0dec0'; ctx.font = '700 11px Consolas, monospace';
   ctx.fillText(`GATHER ${st.gathered} · BUILT ${st.built} · CRAFT ${st.crafted} · FOES ${st.threatsDefeated}`, x + 16, statY);
-  ctx.fillText(`WEIR ${st.weirCatches ?? 0} · SNARED ${st.snaresTriggered} · CLASH ${st.turfClashes ?? 0} · BOSS ${st.bossesSlain ?? 0}`, x + 16, statY + 18);
+  ctx.fillText(`WEIR ${st.weirCatches ?? 0} · SNARED ${st.snaresTriggered} · CLASH ${st.turfClashes ?? 0} · BOSS ${st.bossesSlain ?? 0}`, x + 16, statY + 17);
 
-  ctx.fillStyle = '#f5d27e'; ctx.font = '800 12px Georgia, serif';
-  ctx.fillText(`EXPEDITION FEATS (${state.telemetry.feats.length}/12)`, x + 16, statY + 44);
+  if (isVictoryDock) {
+    // Visual 2x4 Illustrated Threat-Counter Gear Grid (bold icons & labels crisp even at 256x144!)
+    const gridTitleY = statY + 40;
+    ctx.fillStyle = '#f5d27e'; ctx.font = '800 11.8px Georgia, serif';
+    ctx.fillText('THREAT-COUNTER ARSENAL (16 RECIPES CRAFTED)', x + 16, gridTitleY);
 
-  const feats = state.telemetry.feats.slice(-6);
-  let fy = statY + 62;
-  for (const f of feats) {
-    ctx.fillStyle = '#9fe8a4'; ctx.font = '700 11px Segoe UI, sans-serif';
-    ctx.fillText(`★ ${f.name}`, x + 16, fy);
-    ctx.fillStyle = '#c4b496'; ctx.font = '600 10.5px Segoe UI, sans-serif';
-    ctx.fillText(f.desc, x + 132, fy);
-    fy += 18;
-  }
+    const cardW = Math.floor((w - 38) / 2);
+    const cardH = 33;
+    for (let i = 0; i < ARSENAL_SHOWCASE.length; i++) {
+      const it = ARSENAL_SHOWCASE[i];
+      const col = i % 2;
+      const row = Math.floor(i / 2);
+      const gx = x + 15 + col * (cardW + 8);
+      const gy = gridTitleY + 9 + row * (cardH + 5);
+      ctx.fillStyle = 'rgba(48, 37, 25, 0.86)';
+      ctx.strokeStyle = '#9c7840'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.roundRect(gx, gy, cardW, cardH, 5); ctx.fill(); ctx.stroke();
 
-  const logY = Math.max(fy + 10, statY + 174);
-  ctx.fillStyle = '#f5d27e'; ctx.font = '800 12px Georgia, serif';
-  ctx.fillText('SURVIVAL DECISIONS & LOG', x + 16, logY);
+      ctx.save();
+      ctx.translate(gx + 19, gy + cardH * 0.5);
+      ctx.scale(0.82, 0.82);
+      drawItemIcon(ctx, it.icon, 0, 0);
+      ctx.restore();
 
-  const recent = state.telemetry.events.slice(-4).reverse();
-  let ly = logY + 18;
-  for (const ev of recent) {
-    ctx.fillStyle = '#deccb0'; ctx.font = '600 10.5px Segoe UI, sans-serif';
-    ctx.fillText(`D${ev.day} ${ev.icon} ${ev.label}`, x + 16, ly);
-    ly += 17;
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#fff3d6'; ctx.font = '800 11px Segoe UI, sans-serif';
+      ctx.fillText(it.name, gx + 38, gy + 14.5);
+      ctx.fillStyle = '#97dcd0'; ctx.font = '700 9.6px Segoe UI, sans-serif';
+      ctx.fillText(it.tag, gx + 38, gy + 26.5);
+    }
+
+    const featY = gridTitleY + 174;
+    ctx.fillStyle = '#f5d27e'; ctx.font = '800 11.8px Georgia, serif';
+    ctx.fillText(`EXPEDITION FEATS (${state.telemetry.feats.length}/12)`, x + 16, featY);
+    const feats = state.telemetry.feats.slice(-4);
+    let fy = featY + 17;
+    for (const f of feats) {
+      ctx.fillStyle = '#9fe8a4'; ctx.font = '700 10.8px Segoe UI, sans-serif';
+      ctx.fillText(`★ ${f.name}`, x + 16, fy);
+      ctx.fillStyle = '#c4b496'; ctx.font = '600 10.4px Segoe UI, sans-serif';
+      ctx.fillText(f.desc, x + 132, fy);
+      fy += 17;
+    }
+  } else {
+    ctx.fillStyle = '#f5d27e'; ctx.font = '800 12px Georgia, serif';
+    ctx.fillText(`EXPEDITION FEATS (${state.telemetry.feats.length}/12)`, x + 16, statY + 44);
+
+    const feats = state.telemetry.feats.slice(-6);
+    let fy = statY + 62;
+    for (const f of feats) {
+      ctx.fillStyle = '#9fe8a4'; ctx.font = '700 11px Segoe UI, sans-serif';
+      ctx.fillText(`★ ${f.name}`, x + 16, fy);
+      ctx.fillStyle = '#c4b496'; ctx.font = '600 10.5px Segoe UI, sans-serif';
+      ctx.fillText(f.desc, x + 132, fy);
+      fy += 18;
+    }
+
+    const logY = Math.max(fy + 10, statY + 174);
+    ctx.fillStyle = '#f5d27e'; ctx.font = '800 12px Georgia, serif';
+    ctx.fillText('SURVIVAL DECISIONS & LOG', x + 16, logY);
+
+    const recent = state.telemetry.events.slice(-4).reverse();
+    let ly = logY + 18;
+    for (const ev of recent) {
+      ctx.fillStyle = '#deccb0'; ctx.font = '600 10.5px Segoe UI, sans-serif';
+      ctx.fillText(`D${ev.day} ${ev.icon} ${ev.label}`, x + 16, ly);
+      ly += 17;
+    }
   }
 
   if (isEnd) {
