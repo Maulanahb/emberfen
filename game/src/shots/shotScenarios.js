@@ -109,14 +109,14 @@ export function applyShotScenario(state, shotName, events) {
     wolf.telegraphAngle = 1.72;
     wolf.facing = 1.72;
 
-    const stalker = spawnCreature(state, 'mireStalker', WORLD.campX - 335, WORLD.campY - 18);
+    const stalker = spawnCreature(state, 'mireStalker', WORLD.campX - 332, WORLD.campY + 54);
     stalker.state = 'LIGHT_EDGE_PACE';
     stalker.facing = 0.08;
 
-    spawnCreature(state, 'briarBoar', WORLD.campX + 610, WORLD.campY + 25);
+    spawnCreature(state, 'briarBoar', WORLD.campX + 760, WORLD.campY + 18);
 
-    spawnPopup(state, WORLD.campX - 118, WORLD.campY - 68, '+3 PINE WOOD', '#ffe594', 1.15);
-    spawnPopup(state, stalker.x - 12, stalker.y - 84, 'LIGHT WARDED!', '#84f6ff', 1.08);
+    spawnPopup(state, WORLD.campX - 134, WORLD.campY - 78, '+3 PINE WOOD', '#ffe594', 1.15);
+    spawnPopup(state, stalker.x - 4, stalker.y - 82, 'LIGHT WARDED!', '#84f6ff', 1.08);
     spawnParticles(state, WORLD.campX, WORLD.campY - 20, '#ffb045', 16, 115);
     triggerDilemmaById(state, 'relayOverload', events);
 

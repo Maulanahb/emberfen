@@ -48,6 +48,11 @@ export function updateAshWolf(state, c, dt, events) {
   }
 
   // Scented Bait Lure: Wolves break off chase to devour tossed Raw Meat (luring them into Snares or Boars!)
+  if (c.state === 'FEED_BAIT' && c.stateTimer > 0) {
+    c.vx *= 0.78;
+    c.vy *= 0.78;
+    return;
+  }
   const bait = findNearestBait(state, c.x, c.y, 380);
   if (bait && c.state !== 'LUNGE') {
     const bang = Math.atan2(bait.y - c.y, bait.x - c.x);
@@ -56,7 +61,12 @@ export function updateAshWolf(state, c, dt, events) {
     c.facing = bang;
     c.vx += (Math.cos(bang) * spec.speed * 1.05 - c.vx) * Math.min(1, dt * 6);
     c.vy += (Math.sin(bang) * spec.speed * 1.05 - c.vy) * Math.min(1, dt * 6);
-    if (bdist < 22) bait.life = 0;
+    if (bdist < 24) {
+      bait.life = 0;
+      c.state = 'FEED_BAIT';
+      c.stateTimer = 1.25;
+      spawnPopup(state, c.x, c.y - 32, 'BAITED!', '#ffb870');
+    }
     return;
   }
 

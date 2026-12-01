@@ -122,7 +122,7 @@ export function renderHud(ctx, state, viewW, viewH) {
   }
 
   // 2. TOP-CENTER: Brass Sundial, Named Cycle, Tidal Basin & Weather Medallion
-  const dialW = 406;
+  const dialW = 434;
   const dialX = Math.round((viewW - dialW) * 0.5);
   drawWoodcutPanel(ctx, dialX, 14, dialW, 66, 10);
 
