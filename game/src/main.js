@@ -247,7 +247,7 @@ function renderFrame() {
   for (const drop of state.world.drops) drawables.push({ y: drop.y - 4, draw: () => renderGroundDrop(ctx, drop, state.elapsed) });
   for (const st of state.world.structures) {
     if (st.hp <= 0) continue;
-    const zBias = st.type === 'shelter' ? 28 : st.type === 'snare' || st.type === 'tidalWeir' ? -24 : 0;
+    const zBias = st.type === 'snare' || st.type === 'tidalWeir' ? -24 : 0;
     drawables.push({ y: st.y + zBias, draw: () => renderStructure(ctx, state, st) });
   }
   for (const c of state.creatures) drawables.push({ y: c.y, draw: () => renderCreature(ctx, state, c) });

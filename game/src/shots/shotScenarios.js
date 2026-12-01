@@ -17,9 +17,9 @@ import { logChronicleEvent, recordTelemetrySample } from '../core/gameState.js';
 
 function populateCampBase(state, events, beaconStage = 1, weirX = WORLD.bridgeX - 115) {
   placeStructure(state, 'hearth', WORLD.campX, WORLD.campY, events, true, true);
-  placeStructure(state, 'shelter', WORLD.campX - 50, WORLD.campY - 14, events, true, true);
+  placeStructure(state, 'shelter', WORLD.campX - 96, WORLD.campY - 34, events, true, true);
   placeStructure(state, 'brazier', WORLD.campX + 185, WORLD.campY - 12, events, true, true);
-  placeStructure(state, 'brazier', WORLD.campX - 185, WORLD.campY - 22, events, true, true);
+  placeStructure(state, 'brazier', WORLD.campX - 196, WORLD.campY - 10, events, true, true);
   placeStructure(state, 'palisade', WORLD.campX - 102, WORLD.campY - 122, events, true, true);
   placeStructure(state, 'palisade', WORLD.campX - 32, WORLD.campY - 138, events, true, true);
   placeStructure(state, 'palisade', WORLD.campX + 38, WORLD.campY - 128, events, true, true);
@@ -94,8 +94,8 @@ export function applyShotScenario(state, shotName, events) {
     ]);
     state.player.activeSlot = 1;
     state.player.hasFurMantle = true;
-    state.player.x = WORLD.campX - 66;
-    state.player.y = WORLD.campY + 18;
+    state.player.x = WORLD.campX - 56;
+    state.player.y = WORLD.campY + 22;
     state.player.facing = -0.52;
     state.player.health = 86;
     state.player.hunger = 68;
@@ -127,7 +127,7 @@ export function applyShotScenario(state, shotName, events) {
 
     spawnCreature(state, 'briarBoar', WORLD.campX + 760, WORLD.campY + 18);
 
-    spawnPopup(state, WORLD.campX - 134, WORLD.campY - 78, '+3 PINE WOOD', '#ffe594', 1.15);
+    spawnPopup(state, WORLD.campX - 162, WORLD.campY - 104, '+3 PINE WOOD', '#ffe594', 1.15);
     spawnPopup(state, stalker.x - 4, stalker.y - 82, 'LIGHT WARDED!', '#84f6ff', 1.08);
     spawnParticles(state, WORLD.campX, WORLD.campY - 20, '#ffb045', 16, 115);
     triggerDilemmaById(state, 'relayOverload', events);

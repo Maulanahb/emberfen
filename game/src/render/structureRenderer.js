@@ -55,30 +55,35 @@ export function renderStructure(ctx, state, s) {
     ctx.beginPath(); ctx.moveTo(-15, 6); ctx.lineTo(15, -5); ctx.moveTo(-13, -5); ctx.lineTo(14, 7); ctx.stroke();
     ctx.strokeStyle = '#784623'; ctx.lineWidth = 4.2; ctx.stroke();
 
+    // Iron tripod frame behind flames + suspended cast-iron stew kettle high above coals
+    ctx.strokeStyle = '#2d3238'; ctx.lineWidth = 2.8;
+    ctx.beginPath(); ctx.moveTo(-25, 2); ctx.lineTo(0, -52); ctx.lineTo(25, 2); ctx.stroke();
+    ctx.strokeStyle = '#474f57'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(0, -52); ctx.lineTo(0, -34); ctx.stroke();
+    ctx.fillStyle = '#2c3238'; ctx.strokeStyle = INK; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, -30, 8.5, 0, Math.PI); ctx.lineTo(-8.5, -33); ctx.lineTo(8.5, -33); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#80917a';
+    ctx.beginPath(); ctx.ellipse(0, -33, 6.5, 2.2, 0, 0, Math.PI * 2); ctx.fill();
+
     if (lit) {
-      const flick = Math.sin(t * 16) * 3.8;
-      const fh = (25 + ratio * 24) + flick;
+      const flick = Math.sin(t * 16) * 3.2;
+      const fh = (21 + ratio * 15) + flick;
       ctx.fillStyle = '#f2651f'; ctx.strokeStyle = INK; ctx.lineWidth = 2.2;
       ctx.beginPath();
-      ctx.moveTo(-17, 4); ctx.quadraticCurveTo(-20, -fh * 0.58, flick * 0.6, -fh); ctx.quadraticCurveTo(20, -fh * 0.58, 17, 4);
+      ctx.moveTo(-16, 4); ctx.quadraticCurveTo(-19, -fh * 0.56, flick * 0.5, -fh); ctx.quadraticCurveTo(19, -fh * 0.56, 16, 4);
       ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#ffe56b';
       ctx.beginPath();
-      ctx.moveTo(-9, 3); ctx.quadraticCurveTo(-11, -fh * 0.42, -flick * 0.4, -fh * 0.72); ctx.quadraticCurveTo(11, -fh * 0.42, 9, 3);
+      ctx.moveTo(-8.5, 3); ctx.quadraticCurveTo(-10, -fh * 0.42, -flick * 0.35, -fh * 0.72); ctx.quadraticCurveTo(10, -fh * 0.42, 8.5, 3);
       ctx.closePath(); ctx.fill();
 
-      // Billowing multi-puff hearth woodsmoke
+      // Billowing multi-puff hearth woodsmoke rising from kettle & embers
       for (let i = 0; i < 3; i++) {
         const lift = ((t * 18 + i * 20) % 58);
-        ctx.fillStyle = `rgba(218, 214, 206, ${(1 - lift / 58) * 0.30})`;
-        ctx.beginPath(); ctx.arc(Math.sin(t * 2 + i) * 7 + lift * 0.14, -46 - lift, 6 + lift * 0.14, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = `rgba(218, 214, 206, ${(1 - lift / 58) * 0.28})`;
+        ctx.beginPath(); ctx.arc(Math.sin(t * 2 + i) * 7 + lift * 0.14, -52 - lift, 5.5 + lift * 0.13, 0, Math.PI * 2); ctx.fill();
       }
     }
-
-    ctx.strokeStyle = '#2b2f33'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(-24, 2); ctx.lineTo(0, -48); ctx.lineTo(24, 2); ctx.stroke();
-    ctx.fillStyle = '#2f353b'; ctx.strokeStyle = INK; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(0, -24, 9.5, 0, Math.PI); ctx.lineTo(-9.5, -27); ctx.lineTo(9.5, -27); ctx.closePath(); ctx.fill(); ctx.stroke();
 
     if (lit) {
       const roofed = isPointSheltered(state, s.x, s.y);

@@ -26,8 +26,9 @@ export function canPlaceStructureAt(state, buildType, x, y) {
   }
   for (const s of state.world.structures) {
     if (s.hp <= 0) continue;
-    if (buildType === 'shelter' && s.type === 'hearth') continue;
-    if (Math.hypot(x - s.x, y - s.y) < spec.radius + s.radius + 6) return false;
+    const minDist = (buildType === 'shelter' && s.type === 'hearth') || (buildType === 'hearth' && s.type === 'shelter')
+      ? 78 : spec.radius + s.radius + 6;
+    if (Math.hypot(x - s.x, y - s.y) < minDist) return false;
   }
   return true;
 }

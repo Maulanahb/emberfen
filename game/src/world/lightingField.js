@@ -89,7 +89,7 @@ export function isPointWarded(state, x, y) {
 
 export function isPointSheltered(state, x, y) {
   for (const s of state.world.structures) {
-    if (s.type === 'shelter' && s.hp > 0 && Math.hypot(x - s.x, y - s.y) < 135) return true;
+    if (s.type === 'shelter' && s.hp > 0 && Math.hypot(x - s.x, y - s.y) < 148) return true;
   }
   return false;
 }
