@@ -124,18 +124,33 @@ export function renderLightingAndWeather(ctx, state, viewW, viewH) {
     ctx.restore();
   }
 
-  // 3. Drifting Golden Hearth & Brazier Ember Sparks
+  // 3. Luminous Drifting Hearth Embers & Twilight Boreal Fireflies
   ctx.save();
   for (const src of sources) {
     if (!src.isHearth && src.color !== 'amber') continue;
     const { sx, sy } = worldToScreen(src.x, src.y);
     if (sx < -60 || sx > viewW + 60 || sy < -60 || sy > viewH + 60) continue;
-    for (let i = 0; i < 6; i++) {
-      const cycle = ((state.elapsed * 0.65 + i * 0.17 + src.x * 0.01) % 1);
-      const ex = sx + Math.sin(state.elapsed * 2.8 + i * 1.9) * 26 * cycle;
-      const ey = sy - 10 - cycle * 74;
-      ctx.fillStyle = `rgba(255, 210, 98, ${(1 - cycle) * 0.82})`;
-      ctx.beginPath(); ctx.arc(ex, ey, 2.2 * (1 - cycle * 0.5), 0, Math.PI * 2); ctx.fill();
+    const count = src.isHearth ? 9 : 5;
+    for (let i = 0; i < count; i++) {
+      const cycle = ((state.elapsed * 0.62 + i * (1 / count) + src.x * 0.01) % 1);
+      const ex = sx + Math.sin(state.elapsed * 2.8 + i * 1.9) * 32 * cycle;
+      const ey = sy - 10 - cycle * 92;
+      const a = (1 - cycle);
+      ctx.fillStyle = `rgba(255, 168, 56, ${a * 0.34})`;
+      ctx.beginPath(); ctx.arc(ex, ey, 6.2 * (1 - cycle * 0.4), 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = `rgba(255, 232, 134, ${a * 0.92})`;
+      ctx.beginPath(); ctx.arc(ex, ey, 2.5 * (1 - cycle * 0.4), 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  if (state.phase === 'DUSK' || state.phase === 'NIGHT') {
+    for (let i = 0; i < 10; i++) {
+      const fx = ((i * 147 + Math.sin(state.elapsed * 0.9 + i) * 42) % (viewW - 120)) + 60;
+      const fy = viewH - 210 + ((i * 53) % 165) + Math.cos(state.elapsed * 1.6 + i * 2) * 14;
+      const glow = 0.45 + 0.55 * Math.sin(state.elapsed * 3.5 + i * 1.7);
+      ctx.fillStyle = `rgba(180, 245, 148, ${glow * 0.24})`;
+      ctx.beginPath(); ctx.arc(fx, fy, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = `rgba(235, 255, 178, ${glow * 0.85})`;
+      ctx.beginPath(); ctx.arc(fx, fy, 2.1, 0, Math.PI * 2); ctx.fill();
     }
   }
   ctx.restore();

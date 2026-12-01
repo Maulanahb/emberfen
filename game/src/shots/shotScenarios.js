@@ -209,7 +209,7 @@ export function applyShotScenario(state, shotName, events) {
   }
 
   if (shotName === 'night-leviathan-siege') {
-    // SHOT 3: NIGHT 5 GLACIER WHITEOUT & LEVIATHAN FLOOD-TIDE — Snow Outer Valley, Thermal-Melted Light-Line Sanctuary, Aurora, 8-Segment Boss!
+    // SHOT 3: NIGHT 5 GLACIER WHITEOUT & RIVERFRONT BREACH — Camp & Beacon 2/3 Light-Line extending to Flooded Shatter Creek + Arched Bridge + 8-Segment Leviathan!
     state.day = 5;
     state.dayProgress = 0.84;
     state.phase = 'NIGHT';
@@ -218,7 +218,10 @@ export function applyShotScenario(state, shotName, events) {
     updateTideAndVents(state, 5);
     state.world.snowCover = 0.95;
     setWeatherImmediate(state, 'SLEET_SQUALL', 'ASH_GALE', 36);
-    populateCampBase(state, events, 2);
+    populateCampBase(state, events, 2, WORLD.bridgeX - 115);
+    // Forward riverbank Pitch Brazier on north flank chaining the golden Light-Line to Shatter Creek (clear of Maren's spear arc!)
+    placeStructure(state, 'brazier', WORLD.campX + 348, WORLD.campY - 148, events, true, true);
+    computeLightNetwork(state);
 
     setHotbarLoadout(state, [
       ['spear', 1], ['lantern', 1], ['emberFlask', 3], ['recurveBow', 1],
@@ -226,9 +229,9 @@ export function applyShotScenario(state, shotName, events) {
     ]);
     state.player.activeSlot = 1;
     state.player.hasFurMantle = true;
-    state.player.x = WORLD.campX + 46;
-    state.player.y = WORLD.campY - 12;
-    state.player.facing = -0.22;
+    state.player.x = WORLD.campX + 354;
+    state.player.y = WORLD.campY - 34;
+    state.player.facing = -0.04;
     state.player.attackTimer = 0.12;
     state.player.health = 74;
     state.player.hunger = 58;
@@ -238,45 +241,53 @@ export function applyShotScenario(state, shotName, events) {
     state.player.sheltered = true;
     state.player.statusTag = 'SHELTER · MANTLE';
 
-    // Coiled 8-segment Rime-Carapace Leviathan emerging from frozen Flood-Tide creek (clear arena around boss!)
-    const boss = spawnCreature(state, 'frostLeviathan', WORLD.campX + 278, WORLD.campY - 12);
-    state.world.nodes = state.world.nodes.filter((n) => Math.hypot(n.x - boss.x, n.y - boss.y) > 105 && Math.hypot(n.x - (WORLD.campX + 232), n.y - (WORLD.campY + 18)) > 88);
+    // Coiled 8-segment Rime-Carapace Leviathan bursting directly out of open flooded Shatter Creek well clear of the Arched Bridge!
+    const boss = spawnCreature(state, 'frostLeviathan', WORLD.campX + 546, WORLD.campY - 38);
     boss.hp = 192;
     boss.hurtFlash = 0;
     boss.carapaceCrackedSec = 6.0;
-    boss.facing = 2.86;
-    boss.telegraphAngle = 2.86;
+    boss.facing = 3.06;
+    boss.telegraphAngle = 3.06;
     boss.state = 'TELEGRAPH_FROST_CONE';
     boss.segments = Array.from({ length: 8 }, (_, i) => ({
-      x: boss.x + i * 22,
-      y: boss.y - Math.sin(i * 0.65) * 28 - i * 4,
+      x: boss.x + i * 21,
+      y: boss.y - Math.sin(i * 0.72) * 24 - i * 5,
     }));
 
-    spawnFirePool(state, WORLD.campX + 236, WORLD.campY + 12, 8.5);
-    spawnPopup(state, boss.x + 34, boss.y - 56, 'CARAPACE CRACKED!', '#ffbe59', 1.16);
+    spawnFirePool(state, WORLD.campX + 480, WORLD.campY - 26, 8.5);
+    spawnPopup(state, boss.x + 28, boss.y - 60, 'CARAPACE CRACKED!', '#ffbe59', 1.16);
 
-    // Snared Briar Boar on open southwest flank + Soot the Hound harrying it!
-    placeStructure(state, 'snare', WORLD.campX - 112, WORLD.campY + 98, events, true, true);
-    const boar = spawnCreature(state, 'briarBoar', WORLD.campX - 112, WORLD.campY + 98);
+    // Snared Briar Boar + Soot the Hound guarding the open thawed southern flank (100% clear of Drying Rack & trees!)
+    placeStructure(state, 'snare', WORLD.campX + 158, WORLD.campY + 116, events, true, true);
+    const boar = spawnCreature(state, 'briarBoar', WORLD.campX + 158, WORLD.campY + 116);
     boar.snareTimer = 4.6;
     boar.state = 'STUNNED';
     boar.hp = 48;
-    boar.facing = 0.25;
+    boar.facing = 0.12;
     spawnPopup(state, boar.x, boar.y - 44, 'SNARED! CRIT 38!', '#ffe066', 1.14);
 
-    state.companion.x = WORLD.campX - 52;
-    state.companion.y = WORLD.campY + 92;
-    state.companion.facing = Math.PI;
+    // Keep clear sightlines around Leviathan breach, Maren, Forward Brazier, and Snared Boar
+    state.world.nodes = state.world.nodes.filter((n) => (
+      Math.hypot(n.x - boss.x, n.y - boss.y) > 135
+      && Math.hypot(n.x - (WORLD.campX + 348), n.y - (WORLD.campY - 148)) > 95
+      && Math.hypot(n.x - state.player.x, n.y - state.player.y) > 95
+      && Math.hypot(n.x - boar.x, n.y - boar.y) > 125
+    ));
+
+    state.companion.x = WORLD.campX + 230;
+    state.companion.y = WORLD.campY + 96;
+    state.companion.facing = 2.95;
     state.companion.hunger = 76;
 
-    const st1 = spawnCreature(state, 'mireStalker', WORLD.campX - 355, WORLD.campY + 86);
+    const st1 = spawnCreature(state, 'mireStalker', WORLD.campX - 180, WORLD.campY + 118);
     st1.state = 'LIGHT_EDGE_PACE';
     spawnPopup(state, st1.x, st1.y - 78, 'LIGHT WARDED!', '#84f6ff', 1.08);
 
-    spawnSlashArc(state, state.player.x, state.player.y - 6, -0.25, 98, '#84f6ff');
-    state.camera.x = WORLD.campX + 58;
-    state.camera.y = WORLD.campY - 30;
-    state.camera.zoom = 0.99;
+    spawnSlashArc(state, state.player.x + 12, state.player.y - 4, -0.04, 92, '#84f6ff');
+    // Distinct panoramic Night riverfront breach framing: Camp+Hearth left, Beacon 2/3 & Light-Line center, Leviathan+Flooded Bridge right!
+    state.camera.x = WORLD.campX + 292;
+    state.camera.y = WORLD.campY - 98;
+    state.camera.zoom = 0.92;
     return;
   }
 
@@ -289,7 +300,8 @@ export function applyShotScenario(state, shotName, events) {
     state.difficulty = 'harsh';
     state.mode = 'victory';
     updateTideAndVents(state, 5);
-    state.world.snowCover = 0.24;
+    // Lingering melting frost in far outer cold corners while Beacon 3/3 + Hearth warm a golden dawn sanctuary!
+    state.world.snowCover = 0.56;
     setWeatherImmediate(state, 'CLEAR', 'CLEAR', 99);
     populateCampBase(state, events, 3, WORLD.bridgeX + 280);
 

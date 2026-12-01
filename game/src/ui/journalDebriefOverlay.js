@@ -4,14 +4,14 @@ import { drawWoodcutPanel } from '../render/paletteAndTextures.js';
 import { drawItemIcon } from './hudRenderer.js';
 
 const ARSENAL_SHOWCASE = [
-  { icon: 'tidalWeir', name: 'Tidal Weir', tag: 'Dawn Trout' },
-  { icon: 'torch', name: 'Light Relay', tag: 'Snow Melt' },
-  { icon: 'recurveBow', name: 'Recurve Bow', tag: 'Kite & Hunt' },
-  { icon: 'emberFlask', name: 'Ember Flask', tag: 'Crack Boss' },
-  { icon: 'lantern', name: 'Ward Lantern', tag: 'Wards Fog' },
-  { icon: 'bogIron', name: 'Iron Snare', tag: 'Stuns Boar' },
-  { icon: 'furMantle', name: 'Wolf Mantle', tag: '-45% Chill' },
-  { icon: 'salt', name: 'Beacon 3/3', tag: 'Dawn Ship' },
+  { icon: 'tidalWeir', name: 'Tidal Weir', cost: '3W 2Rd 1Ir', tag: '→ Flood Dawn Trout' },
+  { icon: 'torch', name: 'Pitch Brazier', cost: '3W 2Ir 1Rs', tag: '→ Relay & Snow Melt' },
+  { icon: 'recurveBow', name: 'Recurve Bow', cost: '3W 2Rd 2Fl', tag: '→ Kite Boar & Boss' },
+  { icon: 'emberFlask', name: 'Ember Flask', cost: '1Su 1Rs 1Fl', tag: '→ Crack Boss Armor' },
+  { icon: 'lantern', name: 'Ward Lantern', cost: '2Ir 2Rs 1Sa', tag: '→ Wards Fog Stalker' },
+  { icon: 'bogIron', name: 'Iron Snare', cost: '2W 2Ir 1Mt', tag: '→ Stuns Briar Boar' },
+  { icon: 'furMantle', name: 'Wolf Mantle', cost: '2Mt 3Rd 1Rs', tag: '→ -45% Frost Chill' },
+  { icon: 'salt', name: 'Beacon Ward', cost: '5W 3Ir 2Sa', tag: '→ Dawn Rescue Ship' },
 ];
 
 function drawTelemetryChart(ctx, samples, x, y, w, h) {
@@ -150,37 +150,41 @@ export function renderChronicleAndOverlays(ctx, state, viewW, viewH) {
   ctx.fillText(`WEIR ${st.weirCatches ?? 0} · SNARED ${st.snaresTriggered} · CLASH ${st.turfClashes ?? 0} · BOSS ${st.bossesSlain ?? 0}`, x + 16, statY + 17);
 
   if (isVictoryDock) {
-    // Visual 2x4 Illustrated Threat-Counter Gear Grid (bold icons & labels crisp even at 256x144!)
-    const gridTitleY = statY + 40;
-    ctx.fillStyle = '#f5d27e'; ctx.font = '800 11.8px Georgia, serif';
-    ctx.fillText('THREAT-COUNTER ARSENAL (16 RECIPES CRAFTED)', x + 16, gridTitleY);
+    // Visual 2x4 Illustrated Gather->Craft->Counter Grid (real recipe costs + bold icons crisp even at 256x144!)
+    const gridTitleY = statY + 38;
+    ctx.fillStyle = '#f5d27e'; ctx.font = '800 11.4px Georgia, serif';
+    ctx.fillText('GATHER → CRAFT → COUNTER ARSENAL (16 RECIPES)', x + 16, gridTitleY);
 
     const cardW = Math.floor((w - 38) / 2);
-    const cardH = 33;
+    const cardH = 34;
     for (let i = 0; i < ARSENAL_SHOWCASE.length; i++) {
       const it = ARSENAL_SHOWCASE[i];
       const col = i % 2;
       const row = Math.floor(i / 2);
       const gx = x + 15 + col * (cardW + 8);
-      const gy = gridTitleY + 9 + row * (cardH + 5);
-      ctx.fillStyle = 'rgba(48, 37, 25, 0.86)';
+      const gy = gridTitleY + 8 + row * (cardH + 4);
+      ctx.fillStyle = 'rgba(48, 37, 25, 0.88)';
       ctx.strokeStyle = '#9c7840'; ctx.lineWidth = 1.2;
       ctx.beginPath(); ctx.roundRect(gx, gy, cardW, cardH, 5); ctx.fill(); ctx.stroke();
 
       ctx.save();
-      ctx.translate(gx + 19, gy + cardH * 0.5);
-      ctx.scale(0.82, 0.82);
+      ctx.translate(gx + 18, gy + cardH * 0.5);
+      ctx.scale(0.80, 0.80);
       drawItemIcon(ctx, it.icon, 0, 0);
       ctx.restore();
 
       ctx.textAlign = 'left';
-      ctx.fillStyle = '#fff3d6'; ctx.font = '800 11px Segoe UI, sans-serif';
-      ctx.fillText(it.name, gx + 38, gy + 14.5);
-      ctx.fillStyle = '#97dcd0'; ctx.font = '700 9.6px Segoe UI, sans-serif';
-      ctx.fillText(it.tag, gx + 38, gy + 26.5);
+      ctx.fillStyle = '#fff3d6'; ctx.font = '800 10.6px Segoe UI, sans-serif';
+      ctx.fillText(it.name, gx + 35, gy + 14);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#f2c978'; ctx.font = '700 8.8px Consolas, monospace';
+      ctx.fillText(it.cost, gx + cardW - 7, gy + 13.8);
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#97dcd0'; ctx.font = '700 9.4px Segoe UI, sans-serif';
+      ctx.fillText(it.tag, gx + 35, gy + 27);
     }
 
-    const featY = gridTitleY + 174;
+    const featY = gridTitleY + 176;
     ctx.fillStyle = '#f5d27e'; ctx.font = '800 11.8px Georgia, serif';
     ctx.fillText(`EXPEDITION FEATS (${state.telemetry.feats.length}/12)`, x + 16, featY);
     const feats = state.telemetry.feats.slice(-4);

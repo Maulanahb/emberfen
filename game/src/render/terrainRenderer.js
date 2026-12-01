@@ -397,6 +397,9 @@ export function renderTerrain(ctx, state, patterns, view) {
   }
   ctx.restore();
 
+  // Golden fallen birch-leaf scatter & firelit mossy rainwater puddles (naturally buried by unthawed snow!)
+  renderFallenBirchLeavesAndPuddles(ctx, state, view);
+
   // Thermal-Melt Snowfront overlay on Day 4+ / Night 5 Glacier Whiteout (drawn under river & vents!)
   renderSnowfrontAndThawZones(ctx, state, patterns, view);
 
@@ -479,6 +482,64 @@ export function renderTerrain(ctx, state, patterns, view) {
       ctx.fillStyle = d.biome === 'fen' ? '#8be0d4' : '#f2cf66';
       ctx.beginPath(); ctx.arc(d.x + sway * 0.35, d.y - 4, 2.5, 0, Math.PI * 2); ctx.fill();
     }
+  }
+}
+
+function renderFallenBirchLeavesAndPuddles(ctx, state, view) {
+  const { left, top, right, bottom } = view;
+  // 1. Subtle golden-ochre fallen leaf clusters tucked around standing Birch tree bases
+  ctx.save();
+  for (const n of state.world.nodes) {
+    if (n.depleted || n.kind !== 'birchTree') continue;
+    if (n.x < left - 45 || n.x > right + 45 || n.y < top - 45 || n.y > bottom + 45) continue;
+    for (let k = 0; k < 5; k++) {
+      const ang = k * 1.28 + (n.x * 0.03);
+      const lx = n.x + Math.cos(ang) * (15 + (k % 3) * 6);
+      const ly = n.y + 5 + Math.sin(ang) * 7.5;
+      ctx.fillStyle = k % 2 === 0 ? 'rgba(228, 168, 62, 0.72)' : 'rgba(196, 108, 44, 0.68)';
+      ctx.beginPath();
+      ctx.ellipse(lx, ly, 4.2, 2.2, ang * 0.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+
+  // 2. Reflective mossy rainwater puddles mirroring twilight sky & warm amber hearth firelight
+  const puddles = [
+    { x: WORLD.campX - 184, y: WORLD.campY + 124, rx: 32, ry: 15, rot: -0.14, warm: true },
+    { x: WORLD.campX + 126, y: WORLD.campY + 102, rx: 25, ry: 12, rot: 0.16, warm: true },
+    { x: WORLD.campX - 166, y: WORLD.campY - 96, rx: 23, ry: 11, rot: -0.2, warm: false },
+  ];
+  const isNightish = state.darkness > 0.35;
+  const skyCol = state.phase === 'DAWN' ? '#4a707e'
+    : state.phase === 'DUSK' ? '#2c485c'
+      : isNightish ? '#182b40' : '#3a7a92';
+  for (const p of puddles) {
+    if (p.x + p.rx < left || p.x - p.rx > right || p.y + p.ry < top || p.y - p.ry > bottom) continue;
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(p.rot);
+    // Damp dark-earth puddle rim
+    ctx.fillStyle = 'rgba(34, 28, 22, 0.36)';
+    ctx.beginPath(); ctx.ellipse(0, 1, p.rx + 5, p.ry + 3.5, 0, 0, Math.PI * 2); ctx.fill();
+    // Sky-tinted mirror basin
+    ctx.fillStyle = skyCol;
+    ctx.strokeStyle = 'rgba(36, 25, 18, 0.62)'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.ellipse(0, 0, p.rx, p.ry, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    // Warm amber hearth/brazier firelight reflection shimmer
+    if (p.warm && (state.phase === 'DUSK' || isNightish || state.phase === 'DAWN')) {
+      const shimmer = 0.72 + Math.sin(state.elapsed * 4.2 + p.x) * 0.18;
+      const rg = ctx.createRadialGradient(p.rx * 0.14, -p.ry * 0.1, 2, p.rx * 0.1, 0, p.rx * 0.85);
+      rg.addColorStop(0, `rgba(255, 198, 102, ${0.58 * shimmer})`);
+      rg.addColorStop(0.6, `rgba(255, 134, 52, ${0.24 * shimmer})`);
+      rg.addColorStop(1, 'rgba(255, 134, 52, 0)');
+      ctx.fillStyle = rg;
+      ctx.beginPath(); ctx.ellipse(0, 0, p.rx * 0.92, p.ry * 0.86, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    // Fine porcelain sky specular arc + delicate water ripple
+    ctx.strokeStyle = 'rgba(224, 246, 255, 0.42)'; ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.arc(-p.rx * 0.28, -p.ry * 0.12, p.ry * 0.45, Math.PI * 1.15, Math.PI * 1.75); ctx.stroke();
+    ctx.restore();
   }
 }
 

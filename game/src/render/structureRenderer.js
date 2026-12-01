@@ -16,6 +16,19 @@ export function renderLightLinks(ctx, state) {
     ctx.strokeStyle = over ? '#fff3a8' : '#ffd26e';
     ctx.lineWidth = 2.6; ctx.setLineDash([12, 10]); ctx.lineDashOffset = -state.elapsed * (over ? 72 : 34);
     ctx.beginPath(); ctx.moveTo(lk.x1, lk.y1 - 12); ctx.quadraticCurveTo(mx, my, lk.x2, lk.y2 - 22); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Gliding golden relay energy beads clearly showing Hearth -> Brazier -> Beacon power transfer!
+    for (let b = 0; b < 2; b++) {
+      const u = ((state.elapsed * 0.42 + b * 0.5) % 1);
+      const inv = 1 - u;
+      const bx = inv * inv * lk.x1 + 2 * inv * u * mx + u * u * lk.x2;
+      const by = inv * inv * (lk.y1 - 12) + 2 * inv * u * my + u * u * (lk.y2 - 22);
+      ctx.fillStyle = 'rgba(255, 214, 98, 0.42)';
+      ctx.beginPath(); ctx.arc(bx, by, 7.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff5b8';
+      ctx.beginPath(); ctx.arc(bx, by, 3.2, 0, Math.PI * 2); ctx.fill();
+    }
   }
   ctx.setLineDash([]);
   ctx.restore();

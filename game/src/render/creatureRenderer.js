@@ -3,12 +3,20 @@ import { INK, SOFT_INK } from './paletteAndTextures.js';
 
 function drawTelegraph(ctx, c) {
   if (c.state === 'TELEGRAPH_LUNGE' || c.state === 'TELEGRAPH_AMBUSH') {
-    const col = c.kind === 'mireStalker' ? 'rgba(104, 238, 255, 0.34)' : 'rgba(235, 68, 54, 0.34)';
-    const edge = c.kind === 'mireStalker' ? '#7cf2ff' : '#ff6b57';
+    const isStalker = c.kind === 'mireStalker';
     ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.telegraphAngle);
-    ctx.fillStyle = col; ctx.strokeStyle = edge; ctx.lineWidth = 2.3;
-    ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 132, -0.30, 0.30); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(74, -14); ctx.lineTo(94, 0); ctx.lineTo(74, 14); ctx.stroke();
+    const g = ctx.createRadialGradient(0, 0, 12, 0, 0, 128);
+    g.addColorStop(0, isStalker ? 'rgba(104, 238, 255, 0.34)' : 'rgba(235, 76, 48, 0.34)');
+    g.addColorStop(0.68, isStalker ? 'rgba(104, 238, 255, 0.14)' : 'rgba(220, 62, 42, 0.14)');
+    g.addColorStop(1, 'rgba(220, 62, 42, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 128, -0.26, 0.26); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = isStalker ? 'rgba(130, 244, 255, 0.85)' : 'rgba(255, 118, 76, 0.84)';
+    ctx.lineWidth = 2.0; ctx.setLineDash([8, 6]);
+    ctx.beginPath(); ctx.moveTo(14, -4); ctx.lineTo(118, -28); ctx.moveTo(14, 4); ctx.lineTo(118, 28); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.strokeStyle = isStalker ? '#96f6ff' : '#ffb078'; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(64, -13); ctx.lineTo(82, 0); ctx.lineTo(64, 13); ctx.moveTo(82, -11); ctx.lineTo(98, 0); ctx.lineTo(82, 11); ctx.stroke();
     ctx.restore();
   } else if (c.state === 'TELEGRAPH_CHARGE') {
     ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.telegraphAngle);
@@ -22,9 +30,14 @@ function drawTelegraph(ctx, c) {
     ctx.restore();
   } else if (c.state === 'TELEGRAPH_FROST_CONE') {
     ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.telegraphAngle);
-    ctx.fillStyle = 'rgba(116, 232, 255, 0.26)'; ctx.strokeStyle = '#8ef5ff'; ctx.lineWidth = 2.6;
-    ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 225, -0.46, 0.46); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.setLineDash([10, 8]); ctx.beginPath(); ctx.arc(0, 0, 145, -0.44, 0.44); ctx.stroke(); ctx.setLineDash([]);
+    const fg = ctx.createRadialGradient(0, 0, 18, 0, 0, 215);
+    fg.addColorStop(0, 'rgba(92, 220, 255, 0.34)');
+    fg.addColorStop(0.62, 'rgba(72, 194, 246, 0.14)');
+    fg.addColorStop(1, 'rgba(72, 194, 246, 0.02)');
+    ctx.fillStyle = fg; ctx.strokeStyle = 'rgba(136, 240, 255, 0.78)'; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 215, -0.42, 0.42); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.setLineDash([10, 8]); ctx.strokeStyle = 'rgba(176, 248, 255, 0.72)'; ctx.lineWidth = 1.9;
+    ctx.beginPath(); ctx.arc(0, 0, 138, -0.40, 0.40); ctx.stroke(); ctx.setLineDash([]);
     ctx.restore();
   }
 }
