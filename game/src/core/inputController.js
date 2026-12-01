@@ -48,8 +48,15 @@ export function createInputController(canvas) {
     e.preventDefault();
   }
 
+  function onBlur() {
+    keys.clear();
+    justPressed.clear();
+    mouse.leftDown = false;
+  }
+
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
+  window.addEventListener('blur', onBlur);
   canvas.addEventListener('mousemove', onMouseMove);
   canvas.addEventListener('mousedown', onMouseDown);
   window.addEventListener('mouseup', onMouseUp);

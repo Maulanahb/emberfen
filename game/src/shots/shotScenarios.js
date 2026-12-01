@@ -195,6 +195,12 @@ export function applyShotScenario(state, shotName, events) {
     boar.telegraphAngle = Math.PI - 0.18;
     boar.facing = Math.PI - 0.18;
 
+    // Keep clean basalt quarry backdrop behind Ash-Wolf & Briar Boar silhouettes during Turf Clash!
+    state.world.nodes = state.world.nodes.filter((n) => (
+      Math.hypot(n.x - wolf.x, n.y - wolf.y) > 74
+      && Math.hypot(n.x - boar.x, n.y - boar.y) > 76
+    ));
+
     spawnSlashArc(state, wolf.x + 18, wolf.y + 2, Math.PI, 44, '#ffd978');
     spawnParticles(state, wolf.x + 18, wolf.y - 4, '#ffab52', 16, 150);
     spawnPopup(state, wolf.x + 14, wolf.y - 46, 'TURF CLASH! -28', '#ffd866', 1.15);
@@ -309,8 +315,12 @@ export function applyShotScenario(state, shotName, events) {
     ship.x = WORLD.bridgeX - 125;
     ship.y = sampleRiverCenterY(ship.x);
     ship.angle = -2.52;
-    // Ensure wide unobstructed river view around Rescue Longship Dawnbreaker
-    state.world.nodes = state.world.nodes.filter((n) => Math.hypot(n.x - ship.x, n.y - ship.y) > 125);
+    // Ensure wide unobstructed sightlines around Rescue Longship Dawnbreaker, Maren & Soot beside Beacon 3/3!
+    state.world.nodes = state.world.nodes.filter((n) => (
+      Math.hypot(n.x - ship.x, n.y - ship.y) > 125
+      && Math.hypot(n.x - (WORLD.beaconX - 10), n.y - (WORLD.beaconY + 62)) > 88
+      && Math.hypot(n.x - (WORLD.beaconX - 104), n.y - (WORLD.beaconY + 52)) > 82
+    ));
 
     setHotbarLoadout(state, [
       ['recurveBow', 1], ['lantern', 1], ['emberFlask', 2], ['wood', 12],

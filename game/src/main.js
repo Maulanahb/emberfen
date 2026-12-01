@@ -112,8 +112,13 @@ function handleUiClick(mx, my) {
       else if (r.action === 'startGame') state.mode = 'playing';
       else if (r.action === 'restart') { resetRun(state.seed + 1, state.difficulty); state.mode = 'playing'; }
       else if (r.action === 'slot') { state.player.activeSlot = r.index; state.player.buildRecipeId = null; }
-      else if (r.action === 'toggleCraft') state.ui.craftOpen = !state.ui.craftOpen;
-      else if (r.action === 'toggleChronicle') state.ui.chronicleOpen = !state.ui.chronicleOpen;
+      else if (r.action === 'toggleCraft') {
+        state.ui.craftOpen = !state.ui.craftOpen;
+        if (state.ui.craftOpen) state.ui.chronicleOpen = false;
+      } else if (r.action === 'toggleChronicle') {
+        state.ui.chronicleOpen = !state.ui.chronicleOpen;
+        if (state.ui.chronicleOpen) state.ui.craftOpen = false;
+      }
       else if (r.action === 'craft') craftOrBeginBuild(state, r.recipeId, events);
       else if (r.action === 'dilemmaChoice') resolveDilemmaChoice(state, r.choice, events);
       return true;
@@ -137,7 +142,7 @@ function stepSimulation(dt) {
 
   if (state.mode === 'title') {
     if (input.mouse.leftClicked) handleUiClick(input.mouse.x, input.mouse.y);
-    if (input.wasPressed('Enter')) state.mode = 'playing';
+    if (input.wasPressed('Enter') || input.wasPressed('Space')) state.mode = 'playing';
     state.elapsed += dt;
     updateThreatCamera(state, input, viewW, viewH, dt);
     return;
@@ -151,8 +156,14 @@ function stepSimulation(dt) {
     return;
   }
 
-  if (input.wasPressed('KeyC') || input.wasPressed('KeyB')) state.ui.craftOpen = !state.ui.craftOpen;
-  if (input.wasPressed('KeyJ')) state.ui.chronicleOpen = !state.ui.chronicleOpen;
+  if (input.wasPressed('KeyC') || input.wasPressed('KeyB')) {
+    state.ui.craftOpen = !state.ui.craftOpen;
+    if (state.ui.craftOpen) state.ui.chronicleOpen = false;
+  }
+  if (input.wasPressed('KeyJ')) {
+    state.ui.chronicleOpen = !state.ui.chronicleOpen;
+    if (state.ui.chronicleOpen) state.ui.craftOpen = false;
+  }
   if (input.wasPressed('Escape')) { state.ui.craftOpen = false; state.ui.chronicleOpen = false; state.player.buildRecipeId = null; }
   if (input.wasPressed('KeyF')) tryStokeNearestHearth(state, events);
   if (input.wasPressed('KeyT')) toggleLightRelays(state, events);
