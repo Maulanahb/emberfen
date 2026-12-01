@@ -52,25 +52,29 @@ export function renderResourceNode(ctx, node, elapsed, atlas, state) {
       ctx.beginPath(); ctx.moveTo((cx - 7) * s, cy * s); ctx.lineTo(cx * s, (cy - h) * s); ctx.lineTo((cx + 7) * s, cy * s); ctx.closePath(); ctx.fill(); ctx.stroke();
     }
   } else if (node.kind === 'flintVein' || node.kind === 'bogIron' || node.kind === 'saltCluster') {
-    const base = node.kind === 'flintVein' ? '#515c68' : node.kind === 'bogIron' ? '#57463c' : '#7ba6b5';
-    const lit = node.kind === 'flintVein' ? '#7b8a9b' : node.kind === 'bogIron' ? '#7b6356' : '#b4dce8';
-    const vein = node.kind === 'flintVein' ? '#dceaf7' : node.kind === 'bogIron' ? '#de7b3a' : '#f2fcff';
-    ctx.strokeStyle = INK; ctx.lineWidth = 2.3;
+    const base = node.kind === 'flintVein' ? '#4a5460' : node.kind === 'bogIron' ? '#544238' : '#5f7e8a';
+    const lit = node.kind === 'flintVein' ? '#718194' : node.kind === 'bogIron' ? '#7a6154' : '#8cb4c2';
+    const shard = node.kind === 'flintVein' ? '#c8d9e8' : node.kind === 'bogIron' ? '#e08340' : '#dcf8ff';
+    ctx.strokeStyle = INK; ctx.lineWidth = 2.1;
+    // Craggy multi-faceted basalt host boulder
     ctx.fillStyle = base;
     ctx.beginPath();
-    ctx.moveTo(-26 * s, 7); ctx.lineTo(-20 * s, -18 * s); ctx.lineTo(-4 * s, -29 * s); ctx.lineTo(8 * s, -27 * s); ctx.lineTo(23 * s, -14 * s); ctx.lineTo(26 * s, 7);
-    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.moveTo(-26 * s, 7); ctx.lineTo(-21 * s, -15 * s); ctx.lineTo(-6 * s, -27 * s); ctx.lineTo(9 * s, -24 * s); ctx.lineTo(22 * s, -12 * s); ctx.lineTo(26 * s, 7);
+    ctx.quadraticCurveTo(0, 11 * s, -26 * s, 7); ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Sunlit eastern rock face & mossy crevice
     ctx.fillStyle = lit;
-    ctx.beginPath(); ctx.moveTo(2 * s, -27 * s); ctx.lineTo(21 * s, -13 * s); ctx.lineTo(23 * s, 5); ctx.lineTo(3 * s, 4); ctx.closePath(); ctx.fill();
-    // Moss blotch & chiseled mineral vein with softer internal line & diamond glint
-    ctx.fillStyle = 'rgba(84, 118, 66, 0.56)';
-    ctx.beginPath(); ctx.ellipse(-12 * s, -6 * s, 8 * s, 5 * s, 0.4, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = vein; ctx.strokeStyle = SOFT_INK; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.moveTo(-4 * s, -22 * s); ctx.lineTo(12 * s, -12 * s); ctx.lineTo(5 * s, -2 * s); ctx.lineTo(-9 * s, -8 * s); ctx.closePath(); ctx.fill(); ctx.stroke();
-    if (node.kind === 'saltCluster') {
-      ctx.fillStyle = '#ffffff'; ctx.globalAlpha = 0.78;
-      ctx.beginPath(); ctx.arc(4 * s, -14 * s, 2.3 * s, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+    ctx.beginPath(); ctx.moveTo(-1 * s, -25 * s); ctx.lineTo(9 * s, -23 * s); ctx.lineTo(21 * s, -11 * s); ctx.lineTo(24 * s, 6); ctx.lineTo(2 * s, 7); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(84, 118, 64, 0.58)';
+    ctx.beginPath(); ctx.ellipse(-12 * s, 3 * s, 9 * s, 4.5 * s, 0.25, 0, Math.PI * 2); ctx.fill();
+    // Clustered protruding crystalline mineral shards bursting cleanly out of rock (NO white square sticker!)
+    ctx.fillStyle = shard; ctx.strokeStyle = SOFT_INK; ctx.lineWidth = 1.4;
+    for (const [sx, sy, sh, sw, tilt] of [[-7, -14, 15, 5, -0.25], [2, -16, 19, 6, 0.12], [11, -10, 13, 4.8, 0.42]]) {
+      ctx.save(); ctx.translate(sx * s, sy * s); ctx.rotate(tilt);
+      ctx.beginPath(); ctx.moveTo(-sw * s, 4 * s); ctx.lineTo(0, -sh * s); ctx.lineTo(sw * s, 4 * s); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.restore();
     }
+    ctx.fillStyle = '#ffffff'; ctx.globalAlpha = 0.72;
+    ctx.beginPath(); ctx.arc(3 * s, -25 * s, 2.0 * s, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
   } else if (node.kind === 'berryBramble') {
     ctx.strokeStyle = INK; ctx.lineWidth = 2.1;
     ctx.fillStyle = '#254226';

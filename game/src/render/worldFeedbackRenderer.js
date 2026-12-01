@@ -22,23 +22,23 @@ export function renderWorldFeedback(ctx, state, input) {
     }
   }
 
-  // 2. Crackling Ember Flask Fire-Pools (crisp rim glow so Boss coils stay razor-sharp)
+  // 2. Crackling Ember Flask Fire-Pools (crisp volcanic rim glow so Boss jaws stay razor-sharp!)
   for (const fp of state.world.firePools ?? []) {
     const fade = Math.min(1, fp.life / 1.5);
     ctx.save();
     ctx.translate(fp.x, fp.y);
-    ctx.fillStyle = `rgba(255, 112, 28, ${0.20 * fade})`;
-    ctx.strokeStyle = `rgba(255, 184, 72, ${0.84 * fade})`;
+    ctx.fillStyle = `rgba(245, 92, 24, ${0.15 * fade})`;
+    ctx.strokeStyle = `rgba(255, 168, 56, ${0.86 * fade})`;
     ctx.lineWidth = 2.6;
     ctx.beginPath(); ctx.ellipse(0, 0, fp.radius, fp.radius * 0.56, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    for (let i = 0; i < 5; i++) {
-      const a = i * 1.25 + state.elapsed * 1.4;
-      const ox = Math.cos(a) * (fp.radius * 0.68);
-      const oy = Math.sin(a) * (fp.radius * 0.36);
-      ctx.fillStyle = `rgba(255, 168, 52, ${0.78 * fade})`;
-      ctx.beginPath(); ctx.arc(ox, oy - 5, 6.5, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = `rgba(255, 240, 148, ${0.88 * fade})`;
-      ctx.beginPath(); ctx.arc(ox, oy - 6, 3.2, 0, Math.PI * 2); ctx.fill();
+    for (let i = 0; i < 6; i++) {
+      const a = i * 1.05 + state.elapsed * 1.4;
+      const ox = Math.cos(a) * (fp.radius * 0.78);
+      const oy = Math.sin(a) * (fp.radius * 0.44);
+      ctx.fillStyle = `rgba(255, 134, 34, ${0.84 * fade})`;
+      ctx.beginPath(); ctx.moveTo(ox - 5, oy); ctx.quadraticCurveTo(ox, oy - 15, ox + 5, oy); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = `rgba(255, 234, 128, ${0.90 * fade})`;
+      ctx.beginPath(); ctx.arc(ox, oy - 4, 2.8, 0, Math.PI * 2); ctx.fill();
     }
     ctx.restore();
   }

@@ -347,24 +347,39 @@ function drawQuarryCliffLedges(ctx, view) {
   }
 }
 
+function traceOrganicRegion(ctx, cx, cy, rx, ry, rot, seedPhase) {
+  ctx.beginPath();
+  const steps = 64;
+  for (let i = 0; i <= steps; i++) {
+    const a = (i / steps) * Math.PI * 2;
+    const wob = 1 + Math.sin(a * 5 + seedPhase) * 0.055 + Math.cos(a * 9 - seedPhase * 1.7) * 0.028;
+    const lx = Math.cos(a) * rx * wob;
+    const ly = Math.sin(a) * ry * wob;
+    const px = cx + lx * Math.cos(rot) - ly * Math.sin(rot);
+    const py = cy + lx * Math.sin(rot) + ly * Math.cos(rot);
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+}
+
 export function renderTerrain(ctx, state, patterns, view) {
   const { left, top, right, bottom } = view;
   ctx.fillStyle = patterns.pines;
   ctx.fillRect(left, top, right - left, bottom - top);
 
-  // Shatter Quarry basalt highlands + sculpted 2.5D basalt cliff ledges
+  // Shatter Quarry basalt highlands (organic undulating rim — zero compass ellipses!)
   ctx.save();
-  ctx.beginPath(); ctx.ellipse(WORLD.campX + 740, WORLD.campY - 340, 790, 650, -0.18, 0, Math.PI * 2);
+  traceOrganicRegion(ctx, WORLD.campX + 740, WORLD.campY - 340, 790, 650, -0.18, 1.3);
   ctx.fillStyle = patterns.quarry; ctx.fill();
-  ctx.lineWidth = 26; ctx.strokeStyle = 'rgba(62, 55, 45, 0.40)'; ctx.stroke();
+  ctx.lineWidth = 28; ctx.strokeStyle = 'rgba(62, 55, 45, 0.34)'; ctx.stroke();
   ctx.restore();
   drawQuarryCliffLedges(ctx, view);
 
-  // Sunken Fen southern basin
+  // Sunken Fen southern basin (organic scalloped marsh shoreline — zero compass ellipses!)
   ctx.save();
-  ctx.beginPath(); ctx.ellipse(WORLD.campX + 60, WORLD.campY + 670, 1220, 530, 0, 0, Math.PI * 2);
+  traceOrganicRegion(ctx, WORLD.campX + 60, WORLD.campY + 670, 1220, 530, 0, 2.7);
   ctx.fillStyle = patterns.fen; ctx.fill();
-  ctx.lineWidth = 26; ctx.strokeStyle = 'rgba(24, 42, 38, 0.44)'; ctx.stroke();
+  ctx.lineWidth = 30; ctx.strokeStyle = 'rgba(24, 42, 38, 0.38)'; ctx.stroke();
   ctx.restore();
 
   // Organic Mossy Flagstone Camp Courtyard + Weathered Timber Boardwalks
@@ -470,21 +485,27 @@ export function renderTerrain(ctx, state, patterns, view) {
 function renderEnvironmentalStorytelling(ctx, state, view) {
   const inView = (x, y, pad = 90) => x >= view.left - pad && x <= view.right + pad && y >= view.top - pad && y <= view.bottom + pad;
 
-  // 1. Ancient Bleached Leviathan Ribcage half-sunk in Sunken Fen northern mire (boss foreshadowing!)
+  // 1. Ancient Bleached Leviathan Fossil Spine, Curved Ribcage & Horned Skull half-sunk in Sunken Fen!
   const rx = WORLD.campX - 245;
-  const ry = WORLD.campY + 224;
+  const ry = WORLD.campY + 216;
   if (inView(rx, ry)) {
     ctx.save(); ctx.translate(rx, ry);
-    ctx.fillStyle = 'rgba(12, 24, 26, 0.42)';
-    ctx.beginPath(); ctx.ellipse(2, 5, 42, 14, -0.1, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = INK; ctx.lineWidth = 4.6; ctx.lineCap = 'round';
-    for (const [bx, h, bend] of [[-26, 26, -8], [-9, 32, -4], [9, 30, 3], [26, 23, 8]]) {
-      ctx.beginPath(); ctx.moveTo(bx, 6); ctx.quadraticCurveTo(bx + bend, -h * 0.55, bx + bend * 0.4, -h); ctx.stroke();
+    ctx.fillStyle = 'rgba(10, 22, 24, 0.48)';
+    ctx.beginPath(); ctx.ellipse(4, 6, 56, 18, -0.08, 0, Math.PI * 2); ctx.fill();
+    // Curved weathered vertebral spine
+    ctx.strokeStyle = INK; ctx.lineWidth = 6.2; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-42, 6); ctx.quadraticCurveTo(0, -3, 44, 5); ctx.stroke();
+    ctx.strokeStyle = '#c8c0aa'; ctx.lineWidth = 3.4; ctx.stroke();
+    // Arched interlocking ivory rib pairs sweeping up out of mire
+    for (const [bx, h, curve] of [[-26, 22, -10], [-10, 28, -5], [6, 26, 3], [21, 20, 9]]) {
+      ctx.strokeStyle = INK; ctx.lineWidth = 5.4;
+      ctx.beginPath(); ctx.moveTo(bx, 5); ctx.quadraticCurveTo(bx + curve, -h * 0.6, bx + curve * 0.15, -h); ctx.stroke();
+      ctx.strokeStyle = '#e8e0cc'; ctx.lineWidth = 2.8; ctx.stroke();
     }
-    ctx.strokeStyle = '#ddd6c2'; ctx.lineWidth = 2.6;
-    for (const [bx, h, bend] of [[-26, 26, -8], [-9, 32, -4], [9, 30, 3], [26, 23, 8]]) {
-      ctx.beginPath(); ctx.moveTo(bx, 6); ctx.quadraticCurveTo(bx + bend, -h * 0.55, bx + bend * 0.4, -h); ctx.stroke();
-    }
+    // Half-buried horned leviathan skull on eastern end
+    ctx.fillStyle = '#ddd5c0'; ctx.strokeStyle = INK; ctx.lineWidth = 2.0;
+    ctx.beginPath(); ctx.moveTo(30, 8); ctx.lineTo(42, -9); ctx.lineTo(56, 2); ctx.lineTo(46, 12); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#1f2b2d'; ctx.beginPath(); ctx.arc(44, 1, 3.2, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
   }
 
@@ -544,6 +565,38 @@ function renderEnvironmentalStorytelling(ctx, state, view) {
     ctx.fillStyle = '#5c3a1f'; ctx.strokeStyle = INK; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.roundRect(-5, -16, 10, 22, 3); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#a87d4b'; ctx.beginPath(); ctx.ellipse(0, -16, 5, 2.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+
+  // 4. Abandoned Quarry Ore-Cart, Rails & Timber Shaft Archway on northeast basalt highland (Shot 2 landmark!)
+  const qx = WORLD.bridgeX + 355;
+  const qy = sampleRiverCenterY(WORLD.bridgeX) - 185;
+  if (inView(qx, qy, 120)) {
+    ctx.save(); ctx.translate(qx, qy);
+    ctx.fillStyle = 'rgba(14, 12, 10, 0.36)'; ctx.beginPath(); ctx.ellipse(6, 10, 56, 20, -0.15, 0, Math.PI * 2); ctx.fill();
+    // Rusty narrow-gauge timber ties & iron rails
+    ctx.strokeStyle = '#5c4128'; ctx.lineWidth = 4;
+    for (let i = -3; i <= 2; i++) {
+      ctx.beginPath(); ctx.moveTo(i * 15 - 8, 16 - i * 3); ctx.lineTo(i * 15 + 4, 24 - i * 3); ctx.stroke();
+    }
+    ctx.strokeStyle = '#4f5a63'; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(-48, 22); ctx.lineTo(34, 8); ctx.moveTo(-44, 29); ctx.lineTo(38, 15); ctx.stroke();
+    // Timber shaft archway built into basalt crag
+    ctx.fillStyle = '#54351d'; ctx.strokeStyle = INK; ctx.lineWidth = 2.1;
+    ctx.fillRect(10, -34, 9, 42); ctx.strokeRect(10, -34, 9, 42);
+    ctx.fillRect(44, -34, 9, 42); ctx.strokeRect(44, -34, 9, 42);
+    ctx.fillStyle = '#1b1714'; ctx.fillRect(19, -26, 25, 34);
+    ctx.fillStyle = '#754c2a'; ctx.fillRect(4, -40, 56, 11); ctx.strokeRect(4, -40, 56, 11);
+    // Warm hanging miner lantern on arch beam
+    ctx.fillStyle = 'rgba(255, 208, 96, 0.34)'; ctx.beginPath(); ctx.arc(14, -22, 14, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffe88a'; ctx.fillRect(11, -26, 6, 8); ctx.strokeRect(11, -26, 6, 8);
+    // Derails wooden ore-cart brimming with glittering bog-iron & salt crystals
+    ctx.save(); ctx.translate(-22, 14); ctx.rotate(-0.18);
+    ctx.fillStyle = '#6e4526'; ctx.beginPath(); ctx.moveTo(-18, -12); ctx.lineTo(18, -12); ctx.lineTo(14, 4); ctx.lineTo(-14, 4); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#b4e4f2'; ctx.beginPath(); ctx.moveTo(-10, -12); ctx.lineTo(-3, -21); ctx.lineTo(5, -12); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#de8542'; ctx.beginPath(); ctx.moveTo(2, -12); ctx.lineTo(9, -19); ctx.lineTo(14, -12); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#333940'; ctx.beginPath(); ctx.arc(-9, 6, 5, 0, Math.PI * 2); ctx.arc(9, 6, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.restore();
     ctx.restore();
   }
 }

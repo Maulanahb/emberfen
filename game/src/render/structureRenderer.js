@@ -183,13 +183,24 @@ export function renderStructure(ctx, state, s) {
       ctx.fillStyle = '#e08d4a'; ctx.fillRect(-21, 16, 42 * (s.hp / s.maxHp), 3);
     }
   } else if (s.type === 'snare') {
-    ctx.strokeStyle = INK; ctx.lineWidth = 2.6; ctx.fillStyle = '#58646e';
-    ctx.beginPath(); ctx.ellipse(0, 0, 22, 13, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.strokeStyle = '#dce9f2'; ctx.lineWidth = 2.2;
+    // Hinged forged-iron bear-trap jaws, anchor stake chain & notched steel fangs!
+    ctx.strokeStyle = INK; ctx.lineWidth = 2.0;
+    ctx.fillStyle = '#474f57'; ctx.beginPath(); ctx.roundRect(-27, -3, 10, 6, 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#343c42';
+    ctx.beginPath(); ctx.ellipse(0, 0, 20, 12, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#1c2024';
+    ctx.beginPath(); ctx.ellipse(0, 0, 13, 7.5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#6c7782'; ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.ellipse(0, 0, 17, 10, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = '#dce8f2';
     for (let i = -2; i <= 2; i++) {
-      ctx.beginPath(); ctx.moveTo(i * 6.5, -10); ctx.lineTo(i * 5, -3); ctx.moveTo(i * 6.5, 10); ctx.lineTo(i * 5, 3); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(i * 5.2 - 1.5, -10); ctx.lineTo(i * 5.2, -5.5); ctx.lineTo(i * 5.2 + 1.5, -10);
+      ctx.moveTo(i * 5.2 - 1.5, 10); ctx.lineTo(i * 5.2, 5.5); ctx.lineTo(i * 5.2 + 1.5, 10);
+      ctx.fill();
     }
-    ctx.fillStyle = '#cf4840'; ctx.beginPath(); ctx.arc(0, 0, 5.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#854032'; ctx.strokeStyle = INK; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.arc(0, 0, 4.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   } else if (s.type === 'dryingRack') {
     ctx.strokeStyle = INK; ctx.lineWidth = 2.6; ctx.fillStyle = '#784e2d';
     ctx.fillRect(-25, -30, 6.5, 40); ctx.strokeRect(-25, -30, 6.5, 40);
@@ -201,31 +212,39 @@ export function renderStructure(ctx, state, s) {
     }
   } else if (s.type === 'beacon') {
     const towerH = 30 + s.stage * 20;
-    // Sweeping golden dawn rescue lighthouse beams at Stage 3/3!
+    // Crisp volumetric golden lighthouse beams at Stage 3/3 (preserves ground & character contrast!)
     if (s.stage >= 3) {
       ctx.save();
       const topY = -22 - towerH;
-      const rayGrad = ctx.createRadialGradient(0, topY, 12, 0, topY, 225);
-      rayGrad.addColorStop(0, 'rgba(255, 238, 148, 0.38)');
-      rayGrad.addColorStop(0.55, 'rgba(255, 194, 78, 0.14)');
-      rayGrad.addColorStop(1, 'rgba(255, 190, 70, 0)');
+      const rayGrad = ctx.createRadialGradient(0, topY, 10, 0, topY, 195);
+      rayGrad.addColorStop(0, 'rgba(255, 236, 146, 0.28)');
+      rayGrad.addColorStop(0.55, 'rgba(255, 192, 74, 0.10)');
+      rayGrad.addColorStop(1, 'rgba(255, 186, 66, 0)');
       ctx.fillStyle = rayGrad;
-      ctx.beginPath(); ctx.arc(0, topY, 225, 0, Math.PI * 2); ctx.fill();
-      for (const ang of [-0.55, 0.18, 2.48, -2.55]) {
-        ctx.fillStyle = 'rgba(255, 232, 138, 0.16)';
+      ctx.beginPath(); ctx.arc(0, topY, 195, 0, Math.PI * 2); ctx.fill();
+      for (const ang of [-0.52, 0.16, 2.52, -2.55]) {
+        ctx.fillStyle = 'rgba(255, 228, 128, 0.14)';
         ctx.beginPath();
         ctx.moveTo(0, topY);
-        ctx.arc(0, topY, 250, ang - 0.12, ang + 0.12);
+        ctx.arc(0, topY, 240, ang - 0.11, ang + 0.11);
         ctx.closePath();
         ctx.fill();
       }
       ctx.restore();
     }
+    // Stacked chiseled Nordic masonry stonework plinth (replaces flat trapezoid!)
     const stoneG = ctx.createLinearGradient(-34, -18, 34, 14);
-    stoneG.addColorStop(0, '#5e5d54'); stoneG.addColorStop(0.6, '#7a786d'); stoneG.addColorStop(1, '#949083');
-    ctx.fillStyle = stoneG; ctx.strokeStyle = INK; ctx.lineWidth = 2.3;
+    stoneG.addColorStop(0, '#5a5950'); stoneG.addColorStop(0.6, '#7a786d'); stoneG.addColorStop(1, '#969285');
+    ctx.fillStyle = stoneG; ctx.strokeStyle = INK; ctx.lineWidth = 2.2;
     ctx.beginPath(); ctx.moveTo(-36, 14); ctx.lineTo(-26, -18); ctx.lineTo(26, -18); ctx.lineTo(36, 14); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = 'rgba(88, 120, 68, 0.55)'; ctx.beginPath(); ctx.ellipse(-18, 6, 10, 4.5, 0.2, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(36, 25, 18, 0.45)'; ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(-30, -2); ctx.lineTo(30, -2);
+    ctx.moveTo(-12, -18); ctx.lineTo(-14, -2); ctx.moveTo(10, -18); ctx.lineTo(12, -2);
+    ctx.moveTo(-22, -2); ctx.lineTo(-24, 14); ctx.moveTo(0, -2); ctx.lineTo(0, 14); ctx.moveTo(20, -2); ctx.lineTo(22, 14);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(84, 118, 64, 0.62)';
+    ctx.beginPath(); ctx.ellipse(-18, 6, 11, 4.5, 0.2, 0, Math.PI * 2); ctx.ellipse(19, -12, 8, 3.5, -0.2, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = s.stage >= 1 ? '#87572e' : '#6a4424';
     ctx.fillRect(-18, -18 - towerH, 8, towerH); ctx.strokeRect(-18, -18 - towerH, 8, towerH);
     ctx.fillRect(10, -18 - towerH, 8, towerH); ctx.strokeRect(10, -18 - towerH, 8, towerH);
